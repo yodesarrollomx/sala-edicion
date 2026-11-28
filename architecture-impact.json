@@ -5,6 +5,7 @@
   "components": [
     "SYS-SALA",
     "GAS-SALA",
+    "SHEET-SALA",
     "SVC-SALA-PRODUCTOR"
   ],
   "tests": [
