@@ -202,6 +202,19 @@ En el pie del montón y en «Cómo va» se ve en uno de dos estados:
 - **Volvió**: ya se rehízo (o hay una versión más nueva en camino). El paquete viejo no se ofrece, no se
   puede quitar y la versión nueva se decide en la mesa. Cuando se rearma su paquete, vuelve al montón.
 
+**Dónde queda la pieza mientras tanto (28-nov-2026, REGLAS `cambio_en_monton`).** Dirección pidió que el
+montón no se vacíe por un detalle (el 12-nov salieron 13 de 24 piezas) y que el comportamiento se pueda
+elegir sin tocar código:
+
+- `fuera` (o la regla vacía): como se describe arriba; la pieza sale del montón y aparece en el pie.
+- `espera`: la pieza **se queda en el montón**, en su lugar, con «✎ cambio en curso». Al abrirla, el paquete
+  no se puede anotar como publicado hasta que llegue la versión nueva (regla INVIOLABLE 10).
+- `publicable`: se queda en el montón y **sí** se puede publicar con la versión que ya estaba aprobada. Es
+  una excepción a la INVIOLABLE 10 que decide Dirección al poner este valor; la hoja lo advierte al abrir.
+
+En los tres modos el pie conserva la nota de cada orden y «Quitar la petición». La nube no cambia: sigue
+sin empacar la versión nueva hasta que esté aprobada.
+
 **Segunda vuelta.** Si se pide otro cambio sobre la versión rehecha antes de que se vuelva a empacar,
 el registro cambia de `tira`. Sin el campo `paquete`, el paquete viejo reaparecía como listo para
 publicar. Con él, la Sala sabe que ese paquete es anterior a la orden y lo mantiene fuera del montón.

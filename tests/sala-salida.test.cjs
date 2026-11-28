@@ -229,3 +229,9 @@ test('CHN-20261112-1033-4087: los cambios del consejo se mandan agrupados por lÃ
   assert.ok(o.every(x=>x.nota.length<=s.NOTA_MAX));
   assert.deepEqual(s.ordenesDelConsejo([],[1]),[]);
 });
+
+test('la regla cambio_en_monton sÃ³lo acepta sus tres modos y sin ella todo sigue igual',()=>{
+  for(const v of ['espera',' Espera ','ESPERA']) assert.equal(s.modoCambio(v),'espera');
+  assert.equal(s.modoCambio('publicable'),'publicable');
+  for(const v of ['', null, undefined, 'fuera', '1', 'si', 'cualquier cosa', 0]) assert.equal(s.modoCambio(v),'fuera');
+});

@@ -552,5 +552,63 @@ async function libro(base,width){
   if(process.env.SALIDA_CAPTURAS){fs.mkdirSync(process.env.SALIDA_CAPTURAS,{recursive:true});await page.screenshot({path:path.join(process.env.SALIDA_CAPTURAS,'cambio-'+width+'.png')});}
   assert.deepEqual(errors,[]);console.log(JSON.stringify({width,recorrido:'cambio',errors:0,realWrites:0,ordenes:writes.length}));
   await context.close();
+ }
+ /* ── 28-nov · REGLAS `cambio_en_monton`: la pieza con cambio pedido se queda en el montón. «espera»: con su aviso y
+       sin poder publicarse; «publicable»: se puede publicar con la versión que ya estaba aprobada. Sin la regla,
+       todo lo de arriba sigue igual (sale del montón). ── */
+ for(const regla of ['espera','publicable']){
+  const width=390,context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage(),errors=[],writes=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(()=>{if(!localStorage.getItem('sala_clave')){localStorage.setItem('sala_clave','synthetic');localStorage.setItem('sala_rol','editor');localStorage.setItem('sala_guia','1');localStorage.setItem('sala_guia_v3','1');}});
+  await page.addInitScript(mapa=>{window.__mesaPid=slug=>mapa[slug]||null;let api;Object.defineProperty(window,'SalaTablero',{configurable:true,get:()=>api,set:x=>{if(x&&typeof x==='object')Object.defineProperty(x,'pidDe',{configurable:true,get:()=>slug=>window.__mesaPid(slug),set(){}});api=x}})},Object.fromEntries(PIEZAS.map(([pid,slug])=>[slug,pid])));
+  const lista=(i,n)=>{const [pid,slug,nombre,formato]=PIEZAS[i];return {pieza:nombre,estado:'lista',portada:`laminas/${slug}/L1.png`,
+   paquete:{carpeta:(i+1)+' · '+nombre,orden:i+1,url:'https://drive.google.com/drive/folders/sintetica',formato,id:pid,slug,sello:String(i+1).repeat(12),
+    imagenes:Array.from({length:n},(_,k)=>({n:k+1,src:`laminas/${slug}/L${k+1}.png`,archivo:`0${k+1}.png`,dice:`${nombre} lámina ${k+1}`}))},
+   copy:{texto:TEXTO,instagram:TEXTO,comentario:LIGA_IG,facebook:TEXTO,revision:[]},hitos:[]};};
+  const hoja={'Pieza Uno':lista(0,3),'Pieza Tres':lista(2,1)};
+  await page.route('**/*',async route=>{
+   const req=route.request(),u=new URL(req.url());
+   if(req.method()==='POST'){const d=JSON.parse(req.postData()||'{}');writes.push(d);if(d.accion==='expediente')hoja[d.pieza]=d.expediente;return route.fulfill({json:{ok:true}});}
+   if(u.hostname==='script.google.com'){
+    const r=u.searchParams.get('recurso');
+    if(r==='dia')return route.fulfill({json:dia('editor')});
+    if(r==='expedientes')return route.fulfill({json:{ok:true,expedientes:hoja}});
+    if(r==='reglas')return route.fulfill({json:{ok:true,reglas:{nube_ejecuta_etapas:'prospecto',semillero_activo:'0',cambio_en_monton:regla},motores:[]}});
+    return route.fulfill({json:{ok:true,cola:[],fabrica:[],ideas:[]}});
+   }
+   return estatico(route,u,'editor');
+  });
+  const montonDe=n=>page.waitForFunction(k=>!document.querySelector('#salidaHoy .sal-nota')&&document.querySelectorAll('#salidaHoy .sal-carta').length===k,n,{timeout:30000});
+  await page.goto(base);
+  await aLista(page);await montonDe(2);
+  await page.waitForFunction(r=>typeof REGLAS_SALA!=='undefined'&&REGLAS_SALA&&REGLAS_SALA.cambio_en_monton===r,regla,{timeout:30000});
+  await page.locator('#salidaHoy [data-publicar="Pieza Uno"]').click();await page.waitForSelector('.sal-hoja');
+  await page.locator('#salCambio').click();
+  assert.match(await page.locator('#salCambioAviso').textContent(),/se queda en tu montón/);
+  await page.locator('#salCambioNota').fill('Más luminosa');
+  await page.locator('#salCambioOk').click();
+  for(let i=0;i<80&&writes.length<1;i++)await page.waitForTimeout(100);assert.equal(writes.length,1);
+  await page.waitForFunction(()=>!document.querySelector('.sal-hoja'),null,{timeout:15000});
+  await page.waitForFunction(()=>/cambio en curso/.test((document.querySelector('#salidaHoy [data-publicar="Pieza Uno"]')||{}).textContent||''),null,{timeout:15000});
+  await montonDe(2);                                                    // la pieza NO salió del montón
+  assert.equal(await page.locator('#salidaHoy h2').textContent(),'2 listas para lanzar');
+  assert.doesNotMatch(await page.locator('#salidaHoy [data-publicar="Pieza Tres"]').textContent(),/cambio en curso/);
+  assert.match((await page.locator('#salidaHoy .sal-cambios').innerText()).replace(/\s+/g,' '),regla==='espera'
+   ?/^1 pieza con un cambio en curso \(siguen en tu montón; no se publican hasta que llegue su versión nueva\): Pieza Uno · imagen 1: «Más luminosa»/
+   :/^1 pieza con un cambio en curso \(siguen en tu montón; si publicas una ahora, sale con la versión anterior\): Pieza Uno · imagen 1: «Más luminosa»/);
+  assert.match(await page.locator('#salidaHoy .sal-estado').textContent(),/Cambio pedido\. «Pieza Uno» se queda en tu montón con su aviso/);
+  assert.equal(await page.locator('#salidaHoy [data-quitar-cambio]').count(),1,'la petición se sigue pudiendo quitar');
+  await page.locator('#salidaHoy [data-publicar="Pieza Uno"]').click();await page.waitForSelector('.sal-hoja');
+  if(regla==='espera'){
+   assert.equal(await page.locator('#salYa').count(),0,'en espera no se puede anotar como publicada');
+   assert.match(await page.locator('.sal-hoja .nota-pie').textContent(),/espera la versión nueva/);
+  }else{
+   assert.equal(await page.locator('#salYa').count(),1,'publicable: se puede publicar con la versión anterior');
+   assert.match(await page.locator('.sal-hoja .sal-ojo').first().textContent(),/Si la publicas ahora, sale con esta versión/);
+   assert.equal(await page.locator('.sal-hoja .sal-fuera').count(),0);
+  }
+  assert.deepEqual([...new Set(writes.map(x=>x.accion))],['expediente']);
+  assert.deepEqual(errors,[]);console.log(JSON.stringify({width,recorrido:'cambio-en-monton',regla,errors:0,ordenes:writes.length}));
+  await context.close();
  }}finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -137,6 +137,11 @@ function retiro(cambio,empacada,enMesa){
   if(!empacada) return vivo&&!nueva?'pedido':'';
   return '';
 }
+/* 28-nov-2026 · qué hace el montón con una pieza que tiene un cambio pedido (REGLAS `cambio_en_monton`):
+   'fuera' (sale del montón, como desde el 10-nov; también si la regla falta o trae otra cosa) · 'espera' (se queda en
+   el montón con su aviso y no se puede publicar hasta que llegue la versión nueva) · 'publicable' (se queda y se puede
+   publicar con la versión que ya estaba aprobada). */
+function modoCambio(valor){ const v=String(valor==null?'':valor).trim().toLowerCase(); return v==='espera'||v==='publicable'?v:'fuera' }
 /* lo mínimo de cada pieza lista para volver a pintarla al abrir, sin nada que parezca una llave */
 function paraGuardar(lista){
   const secreto=/^(?:clave(?:_.*)?|token|access_token|refresh_token|authorization|password)$/i, out={};
@@ -156,7 +161,7 @@ function ordenesDelConsejo(revision,numeros){
   return [...grupos].map(([n,l])=>({n,nota:('Consejo: '+l.join(' · ')).slice(0,NOTA_MAX)}));
 }
 const puro={ordenesDelConsejo,paquete,planLimpio,vistoLimpio,marcaLibro,conMarca,libro,listas,mover,fechasDeSalida,alcance,partes,ligaValida,estado,cuantas,paraGuardar,PLAN_LLAVE,
-  cambioLimpio,ordenesVigentes,conOrden,sinOrden,retiro,CAMBIO_LLAVE,NOTA_MAX};
+  cambioLimpio,ordenesVigentes,conOrden,sinOrden,retiro,modoCambio,CAMBIO_LLAVE,NOTA_MAX};
 if(typeof module==='object'&&module.exports){ module.exports=puro; return }
 
 /* ── pantalla ───────────────────────────────────────────────────────────────────────────── */
@@ -194,7 +199,9 @@ function estadoDe(nombre,slug){
   for(const k of claves){ const c=CAMBIOS[k], e=pub?'':retiro(c,emp,mesa); if(e){ gana={estado:e,ordenes:c.ordenes,slug:k,c,mesa,quitable:e==='pedido'&&mesa===c.tira}; break } }
   return gana||{estado:'',ordenes:[],slug:claves[0]||slug||'',c:claves[0]?CAMBIOS[claves[0]]:null,mesa,quitable:false};
 }
-function sinCambio(){ return conPaquete().filter(x=>!estadoDe(x.nombre,x.p.slug).estado) }
+/* cómo trata el montón a una pieza con cambio pedido; sin reglas leídas, como siempre: fuera */
+function modoDeCambio(){ try{ return modoCambio(typeof REGLAS_SALA!=='undefined'&&REGLAS_SALA?REGLAS_SALA.cambio_en_monton:'') }catch(e){ return 'fuera' } }
+function sinCambio(){ const m=modoDeCambio(); return conPaquete().filter(x=>m!=='fuera'||!estadoDe(x.nombre,x.p.slug).estado) }
 function pendientes(){ return sinCambio().filter(x=>marcaLibro(PLAN,x.nombre,x.p.sello)!=='no') }
 /* las que un editor sacó del montón con «No va»: siguen con su paquete; nada se borra */
 function vetadas(){ return libro(sinCambio(),PLAN).fuera }
@@ -244,7 +251,7 @@ function cuando(i,fechas){ return fechas[i]?(fechas[i]===hoyHmo()?'Hoy · ':'')+
 function tarjeta(x,i,fechas,n){
   const img=x.e.portada||(x.p.imagenes[0]||{}).src||'', k=x.p.imagenes.length, foto=miniatura(img);
   const dentro=`<span class="sal-foto">${foto?`<img src="${esc(foto)}" alt="" loading="lazy" decoding="async">`:''}<span class="sal-n">${i+1}</span></span>
-    <b>${esc(x.nombre)}</b><small>${esc(x.p.formato||'Publicación')} · ${cuantas(k,'imagen','imágenes')}</small><small class="sal-cuando">${esc(cuando(i,fechas))}${marcaLibro(PLAN,x.nombre,x.p.sello)==='va'?' · ✓ va':''}</small>`;
+    <b>${esc(x.nombre)}</b><small>${esc(x.p.formato||'Publicación')} · ${cuantas(k,'imagen','imágenes')}</small><small class="sal-cuando">${esc(cuando(i,fechas))}${marcaLibro(PLAN,x.nombre,x.p.sello)==='va'?' · ✓ va':''}${estadoDe(x.nombre,x.p.slug).estado?' · ✎ cambio en curso':''}</small>`;
   if(ORDEN) return `<div class="sal-carta ordenando" data-pieza="${esc(x.nombre)}">${dentro}
     <span class="sal-mueve"><button type="button" data-paso="-1" aria-label="Sale antes: ${esc(x.nombre)}" ${i?'':'disabled'}>◀</button>
       <select data-lugar aria-label="Lugar de salida de ${esc(x.nombre)}">${Array.from({length:n},(_,j)=>`<option value="${j+1}"${j===i?' selected':''}>${j+1}</option>`).join('')}</select>
@@ -313,7 +320,7 @@ async function pintar(){
     ${n?`<div class="sal-rejilla">${vista.map((x,i)=>tarjeta(x,i,fechas,n)).join('')}</div>`:''}
     <p class="sal-estado" role="status" aria-live="polite">${esc(_aviso)}</p>
     ${espera?`<p class="sal-pie"><b>${cuantas(espera,'pieza más','piezas más')}</b> ya ${espera===1?'tiene':'tienen'} sus imágenes aprobadas y ${espera===1?'espera':'esperan'} su texto. Es el paso del consejo; cuando lo escriba, ${espera===1?'aparece':'aparecen'} aquí.</p>`:''}
-    ${cambios.length?`<div class="sal-pie sal-cambios"><p><b>${cuantas(cambios.length,'pieza fuera del montón por un cambio','piezas fuera del montón por un cambio')}</b>:</p>
+    ${cambios.length?`<div class="sal-pie sal-cambios"><p><b>${modoDeCambio()==='fuera'?cuantas(cambios.length,'pieza fuera del montón por un cambio','piezas fuera del montón por un cambio'):cuantas(cambios.length,'pieza con un cambio en curso','piezas con un cambio en curso')}</b>${modoDeCambio()==='espera'?' (siguen en tu montón; no se publican hasta que llegue su versión nueva)':modoDeCambio()==='publicable'?' (siguen en tu montón; si publicas una ahora, sale con la versión anterior)':''}:</p>
       <ul>${cambios.map(x=>{ const notas=x.ordenes.map(o=>` · imagen ${o.n}: «${esc(o.nota)}»`).join(''), uno=x.ordenes.length===1;
         const quitar=x.estado==='pedido'&&x.quitable&&puedePedirCambio(x.nombre)?x.ordenes.map(o=>` <button type="button" class="sal-mini" data-quitar-cambio="${esc(x.slug)}" data-n="${o.n}">${uno?'Quitar la petición':'Quitar la de la imagen '+o.n}</button>`).join(''):'';
         return `<li><span><b>${esc(x.nombre)}</b>${notas}. ${x.estado==='volvio'?'Hay una versión nueva: cuando esté aprobada y con su paquete nuevo, vuelve aquí.':'Pedido a Producción con la nota del editor; suele tardar varias horas.'}</span>${quitar}</li>` }).join('')}</ul></div>`:''}
@@ -439,12 +446,13 @@ async function copiar(texto,boton){
 function abrir(nombre){
   const e=expDe(nombre), p=paquete(e); if(!p) return;
   const c=partes(e.copy), borr=leer(BORRADOR,{}), sello=String(p.sello||''), mio=borr[nombre]&&borr[nombre].sello===sello?String(borr[nombre].texto||''):'';
-  const n=p.imagenes.length, puede=DECIDE()&&!esPublicada(nombre), cambio=cambioDePieza(nombre,p.slug).estado, fuera=cambio!=='';
+  const n=p.imagenes.length, puede=DECIDE()&&!esPublicada(nombre), cambio=cambioDePieza(nombre,p.slug).estado, modo=modoDeCambio(), fuera=cambio!==''&&modo!=='publicable';
   const nImg=(im,k)=>Number(im.n)||k+1;   // la misma numeración que se manda y que sale en el pie
   const l=pendientes(), i=l.findIndex(x=>x.nombre===nombre), fechas=fechasDeSalida(l.length,PLAN.por_semana,desde());
   const v=hoja(`<div class="sal-hoja">
     <h3>${esc(nombre)}</h3>
     <p class="sal-sub">${esc(p.formato||'Publicación')} · ${cuantas(n,'imagen','imágenes')}${p.nota_formato?' · '+esc(p.nota_formato):''}${i>=0?` · sale en el lugar ${i+1} de ${l.length} (${esc(cuando(i,fechas))})`:''}</p>
+    ${cambio&&!fuera?`<div class="sal-ojo" role="status"><b>Esta pieza tiene un cambio pedido. Si la publicas ahora, sale con esta versión.</b></div>`:''}
     ${fuera?`<div class="sal-ojo sal-fuera" role="status"><b>${cambio==='pedido'?'Esta pieza tiene un cambio pedido: este paquete ya no es el que va a salir.':'Hay una versión nueva de esta pieza: este paquete ya no es el que va a salir.'}</b></div>`:''}
     <div class="sal-tira" role="list">${p.imagenes.map((im,k)=>`<button type="button" role="listitem" class="sal-img" data-zoom="${esc(im.src)}" aria-label="Imagen ${nImg(im,k)} de ${n}: ${esc(im.dice||'')}. Ampliar">${miniatura(im.src)?`<img src="${esc(miniatura(im.src))}" alt="" loading="lazy">`:''}<i>${nImg(im,k)}</i></button>`).join('')}</div>
     ${c.revision.length?`<div class="sal-ojo"><b>Antes de publicar, mira esto</b><ul>${c.revision.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>${puede&&!fuera&&puedePedirCambio(nombre)&&ID_TIRA.test(String(p.id||''))&&SLUG_OK.test(String(p.slug||''))?`<button type="button" class="secund" id="salConsejo">Mandar a hacer estos cambios</button><p class="aviso" id="salConsejoAviso" role="status" aria-live="polite"></p>`:''}</div>`:''}
@@ -458,7 +466,7 @@ function abrir(nombre){
         <label class="sal-lab" for="salCambioNota">Qué debe cambiar</label>
         <textarea id="salCambioNota" rows="3" maxlength="${NOTA_MAX}" placeholder="Una línea basta. Producción la toma como orden de trabajo."></textarea>
         <button type="button" class="secund" id="salCambioOk">Enviar a Producción</button>
-        <p class="aviso" id="salCambioAviso" role="status" aria-live="polite">La pieza sale de tu montón y vuelve cuando apruebes su versión nueva.</p>
+        <p class="aviso" id="salCambioAviso" role="status" aria-live="polite">${modo==='fuera'?'La pieza sale de tu montón y vuelve cuando apruebes su versión nueva.':modo==='espera'?'La pieza se queda en tu montón; no se publica hasta que apruebes su versión nueva.':'La pieza se queda en tu montón; puedes publicarla con esta versión mientras llega la nueva.'}</p>
       </div>`:''}</div>
     <div class="sal-paso"><h4><i>2</i>El texto</h4>
       <p>Cámbialo aquí si quieres; se copia tal como lo dejes.</p>
@@ -489,7 +497,7 @@ function abrir(nombre){
     consejo.disabled=true; dice.textContent='Enviando a Producción…';
     for(const o of ordenes){ const r=await pedirCambio({slug:p.slug,pieza:nombre,tira:p.id,n:o.n,nota:o.nota});
       if(!r.ok){ consejo.disabled=false; dice.textContent=r.motivo; return } }
-    cerrarCapa('publicar-'+normSlug(nombre)); avisar('Cambios del consejo mandados a Producción. «'+nombre+'» sale de tu montón y vuelve cuando apruebes su versión nueva.'); pintar();
+    cerrarCapa('publicar-'+normSlug(nombre)); avisar('Cambios del consejo mandados a Producción. «'+nombre+'» '+(modo==='fuera'?'sale de tu montón y vuelve':'se queda en tu montón con su aviso; la versión nueva llega')+' cuando apruebes su versión nueva.'); pintar();
   };
   const pide=q('#salCambio');
   if(pide){ const caja=q('#salCambioCaja'), nota=q('#salCambioNota'), dice=q('#salCambioAviso'), manda=q('#salCambioOk');
@@ -500,7 +508,7 @@ function abrir(nombre){
       manda.disabled=true; dice.textContent='Enviando…';
       const r=await pedirCambio({slug:p.slug,pieza:nombre,tira:p.id,n:num,nota:texto});
       if(!r.ok){ manda.disabled=false; dice.textContent=r.motivo; return }
-      cerrarCapa('publicar-'+normSlug(nombre)); avisar('Cambio pedido. «'+nombre+'» sale de tu montón; Producción lo toma en su siguiente vuelta (puede tardar varias horas) y vuelve cuando apruebes su versión nueva.'); pintar();
+      cerrarCapa('publicar-'+normSlug(nombre)); avisar('Cambio pedido. «'+nombre+'» '+(modo==='fuera'?'sale de tu montón':'se queda en tu montón con su aviso')+'; Producción lo toma en su siguiente vuelta (puede tardar varias horas) y vuelve cuando apruebes su versión nueva.'); pintar();
     } }
   const ya=q('#salYa'); if(!ya) return;
   ya.onclick=async()=>{
