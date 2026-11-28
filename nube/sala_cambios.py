@@ -83,3 +83,24 @@ def aplicar(resuelta, vigentes):
             lam.pop('seleccion', None)
             reabiertas.append(n)
     return out, sorted(reabiertas)
+
+
+def criterio(expedientes, tope=12):
+    """Lo último que los editores pidieron cambiar de piezas ya aprobadas (las órdenes de cambio), lo más nuevo primero. El 28-nov-2026 se vio que el consejo no aprendía de
+    Dirección: sus cambios vivían en EXPEDIENTES y el jurado sólo leía DECISIONES. Sólo lee; lo
+    que no tenga forma se ignora."""
+    out = []
+    if not isinstance(expedientes, dict):
+        return out
+    for clave, registro in expedientes.items():
+        if not (isinstance(clave, str) and clave.startswith(PREFIJO) and isinstance(registro, dict)):
+            continue
+        for orden in (registro.get('ordenes') if isinstance(registro.get('ordenes'), list) else [])[:20]:
+            if not isinstance(orden, dict) or not isinstance(orden.get('nota'), str):
+                continue
+            nota = ' '.join(orden['nota'].split())[:300]
+            if nota:
+                out.append({'pieza': str(registro.get('pieza') or clave[len(PREFIJO):])[:120], 'nota': nota,
+                            'cuando': str(orden.get('cuando') or '')[:25]})
+    out.sort(key=lambda o: o['cuando'], reverse=True)
+    return out[:max(0, tope)]
