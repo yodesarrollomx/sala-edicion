@@ -152,4 +152,3 @@ modificar y cambiar el comportamiento», y que cualquiera lo sepa usar.
 **Semillero por demanda.** `semillero_minimo_monton` = N: la nube sólo propone ideas nuevas si el montón
 tiene menos de N piezas listas (con paquete y sin publicar). `0` quita la condición. Si no puede leer el
 montón, no siembra a ciegas y lo dice en la corrida.
-
