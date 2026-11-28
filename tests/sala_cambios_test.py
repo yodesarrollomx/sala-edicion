@@ -232,8 +232,20 @@ class MontadorTests(unittest.TestCase):
             self.assertEqual([c['dice'] for c in lam['candidatas']], ['¿Imaginas saber el potencial real de tu terreno?'])
             self.assertNotIn('seleccion', lam)
             self.assertNotIn('reabierta', lam)
+            self.assertEqual(lam['vueltas'], 1)                       # una orden de los editores empieza la cuenta
             # La orden era para la tira anterior: con la tira nueva ya no reabre nada.
             self.assertEqual(cambios.de_tira(cambios.leer({'cambio:48-horas': orden()}), nueva_id), {})
+
+    def test_cada_no_suma_una_vuelta_a_la_lamina(self):
+        # La cuenta que lee el consejo para hacerse a un lado (sala_consejo.vueltas_agotadas).
+        ya_una = tira_de_una()
+        ya_una['laminas'][0]['vueltas'] = 1
+        root = self._en_tmp()
+        codigo, cartas, notas = self.correr(root, {}, piezas={'48-horas': (P, ya_una)},
+                                            decisiones={P: {'laminas': ['no'], 'notas': ['Más luz']}})
+        self.assertEqual((codigo, notas), (0, [(1, 'Más luz')]))
+        nueva = json.loads((root / 'datos' / 'tiras' / (cartas[0]['tira_id'] + '.json')).read_text())
+        self.assertEqual(nueva['laminas'][0]['vueltas'], 2)
 
     def test_sin_orden_o_con_orden_de_otra_version_no_se_produce_nada(self):
         for expedientes in ({}, {'cambio:48-horas': orden(tira='48-horas-nube-2026-10-01-000000')},

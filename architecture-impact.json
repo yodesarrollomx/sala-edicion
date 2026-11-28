@@ -1,17 +1,20 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "Caducidad del recibo de imagen: la mesa estuvo parada del 14 al 28 de noviembre de 2026 porque un envío de imagen cortado antes de guardar su resultado dejaba la toma en «sólo conciliar» para siempre (RECIBO_NO_CONFIRMADO en cada corrida, 0 generadas). Ahora, si la conciliación con el proveedor no encuentra recibo y el envío lleva más horas que la REGLA imagen_recibo_caduca_horas (6 por omisión; 0 = nunca), sala_recibos lo cierra con un registro «envio_caducado» y pide la imagen de nuevo en esa misma corrida. Un recibo que sí aparece sigue ganando; sin fecha comprobable del envío no se asume nada; bajo bloqueo de cupo no se caduca. No cambia el orden de motores ni el veto.",
+  "summary": "Tope de vueltas del consejo: entre el 12 y el 21 de noviembre de 2026 el Roast Room dio 80 veredictos y los 80 fueron rechazo; cada «no» mandaba otra versión al mismo jurado, sin fin. La mesa anota en la tira cuántas veces se rehízo cada lámina por un «no» (`vueltas`; una orden de cambio de los editores empieza la cuenta). Cuando una lámina abierta llega a la REGLA consejo_tope_vueltas (2 por omisión; 0 = sin tope), el consejo ya no la juzga: la carta queda omitida del expediente con su motivo, sigue en la mesa con la nota del jurado y la deciden Alejandro o Sayri. Vale para la ruta de nube (expediente y aplicar) y para la de Hermes. El veto humano, la regla 4 de 6 y la llave del consejo no cambian. Incluye el cambio anterior de esta rama: un envío de imagen sin resultado caduca (REGLA imagen_recibo_caduca_horas) y se vuelve a pedir.",
   "components": [
     "SYS-SALA",
     "SVC-SALA-PRODUCTOR",
-    "EXT-MOTORES-MEDIA"
+    "EXT-MOTORES-MEDIA",
+    "EXT-ACTIONS"
   ],
   "tests": [
-    "python3 -m unittest tests/sala_recibos_test.py (seis pruebas nuevas: caduca y se vuelve a pedir; reciente o sin fecha sigue esperando; se apaga con 0 y no corre bajo bloqueo de cupo; el recibo del proveedor gana; la nueva petición respeta el cupo; sin motor con recibo no hay callejón)",
+    "python3 -m unittest tests/sala_consejo_nube_test.py (dos pruebas nuevas: una lámina rehecha dos veces sube a los editores y aplicar no la firma; el tope se ajusta o se apaga por regla)",
+    "python3 -m unittest tests/sala_cambios_test.py (cada «no» suma una vuelta; una orden de los editores empieza la cuenta)",
+    "python3 -m unittest tests/sala_recibos_test.py",
     "python3 -m unittest discover -s tests -p '*_test.py'",
     "python3 nube/verificar.py",
     "verificar-impacto contra el atlas fijado."
   ],
-  "rollback": "Revertir el merge, o sin tocar código poner la REGLA imagen_recibo_caduca_horas en 0: un envío sin resultado vuelve a esperar conciliación indefinidamente."
+  "rollback": "Revertir el merge, o sin tocar código poner la REGLA consejo_tope_vueltas en 0: el consejo vuelve a juzgar cada versión nueva sin límite."
 }

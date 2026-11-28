@@ -183,6 +183,28 @@ class ExpedienteTests(unittest.TestCase):
         self.assertIn('video', motivos['corte-1'])
         self.assertIn('tope', motivos[otra['id']])
 
+    def test_una_lamina_rehecha_dos_veces_sube_a_los_editores(self):
+        # 28-nov-2026: 80 veredictos y 80 rechazos; cada «no» mandaba otra versión al mismo jurado.
+        gastada = tira()
+        gastada['laminas'][1]['vueltas'] = 2
+        with Escenario(tiras={PID: gastada}) as e:
+            doc = e.expediente()
+            codigo = e.aplicar([{'id': PID, 'sello': e.sello(), 'votos': votos(set())}])
+        self.assertEqual(doc['cartas'], [])
+        self.assertEqual(doc['omitidas'], [{'id': PID, 'motivo': 'tope de 2 vueltas: la deciden los editores'}])
+        self.assertEqual(doc['pendientes_en_mesa'], 1)
+        self.assertEqual((codigo, e.decisiones), (0, []))
+        self.assertIn('tope de vueltas', e.salida.getvalue())
+
+    def test_el_tope_de_vueltas_se_ajusta_o_se_apaga_por_regla(self):
+        una = tira()
+        una['laminas'][1]['vueltas'] = 1
+        casos = [({}, 1), ({'consejo_tope_vueltas': '1'}, 0), ({'consejo_tope_vueltas': '0'}, 1),
+                 ({'consejo_tope_vueltas': 'muchas'}, 1)]
+        for regla, esperadas in casos:
+            with self.subTest(regla=regla), Escenario(reglas=dict(REGLAS, **regla), tiras={PID: una}) as e:
+                self.assertEqual(len(e.expediente()['cartas']), esperadas)
+
     def test_una_carta_sin_tira_no_se_manda_a_juzgar(self):
         with Escenario(tiras={}) as e:
             doc = e.expediente()

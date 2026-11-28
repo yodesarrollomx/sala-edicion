@@ -775,7 +775,11 @@ def main():
                 tira['laminas'].append(destino)
             destino['src'] = tomas[0]['src']
             destino.pop('reemplazo_modelo', None)
-            destino.pop('reabierta', None)          # la orden de cambio quedó atendida con estas tomas
+            # Vueltas: cuántas veces se rehízo esta lámina por un «no». Una orden de cambio de los
+            # editores (reabierta) empieza la cuenta de nuevo. La lee `sala_consejo.vueltas_agotadas`.
+            reabierta = destino.pop('reabierta', None)   # la orden de cambio quedó atendida con estas tomas
+            if marca == 'no':
+                destino['vueltas'] = 1 if reabierta else int(destino.get('vueltas') or 0) + 1
             destino['estado'] = 'rehecha'
             generadas += 1
             tomas_obtenidas += len(tomas)
