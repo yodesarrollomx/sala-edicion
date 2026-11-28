@@ -1,18 +1,14 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
-  "proposal_id": "CHG-SALA-ROAST-ROOM-20261107",
-  "summary": "La mesa dice por qué no pudo traducir una nota: el 28-nov-2026, ya destrabada, varias láminas quedaron en «Corrección visual pendiente: sin traductor no se aplica la nota» sin el motivo (el error del traductor se guardaba y nunca se imprimía). Ahora el aviso lleva entre paréntesis el motivo ya redactado (cuota, sin llave, tiempo agotado o respuesta inservible). No cambia qué se traduce ni con qué motor. De paso, en Ajustes el número y su unidad («8 piezas») ya no se parten en dos renglones.",
+  "proposal_id": "CHG-SALA-CORTA-20261109",
+  "summary": "Ajustes: el número y su unidad («8 piezas») se ven en un solo renglón (la regla general de .maq b los partía). Sólo estilo; ningún comportamiento cambia.",
   "components": [
-    "SYS-SALA",
-    "SVC-SALA-PRODUCTOR",
-    "EXT-MOTORES-MEDIA"
+    "SYS-SALA"
   ],
   "tests": [
-    "python3 -m unittest tests/sala_recibos_test.py (el aviso lleva el motivo del traductor)",
     "node tests/salida.browser.cjs (sin cambios de comportamiento)",
-    "python3 -m unittest discover -s tests -p '*_test.py'",
     "python3 nube/verificar.py",
     "verificar-impacto contra el atlas fijado."
   ],
-  "rollback": "Revertir el merge: el aviso vuelve a salir sin el motivo."
+  "rollback": "Revertir el merge."
 }
