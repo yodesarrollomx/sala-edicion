@@ -1,17 +1,17 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
-  "proposal_id": "CHG-SALA-ROAST-ROOM-20261107",
-  "summary": "Consejo de nube con deliberación: Dirección pidió el 13-nov-2026 ver a los jueces del Roast Room trabajar por separado y discutir, con el autor de la pieza en la conversación. La tarea programada del jurado corre un agente por juez (ronda 1 a solas, ronda 2 de debate, respuesta del autor, ronda 3 de cierre) y un relator. sala_consejo.aplicar acepta un acta opcional por carta: la instrucción del relator va en la nota de un «no» (un «sí» no se toca: lleva su toma), y RELATOR, AUTOR y ACTA quedan en la hoja CONSEJO. Un acta mal formada se ignora y nunca cambia un voto; el registro público sólo dice cuántas rondas hubo. El veto humano, la regla 4 de 6 y la llave del consejo no cambian.",
+  "proposal_id": "CHG-SALA-CORTA-20261109",
+  "summary": "Caducidad del recibo de imagen: la mesa estuvo parada del 14 al 28 de noviembre de 2026 porque un envío de imagen cortado antes de guardar su resultado dejaba la toma en «sólo conciliar» para siempre (RECIBO_NO_CONFIRMADO en cada corrida, 0 generadas). Ahora, si la conciliación con el proveedor no encuentra recibo y el envío lleva más horas que la REGLA imagen_recibo_caduca_horas (6 por omisión; 0 = nunca), sala_recibos lo cierra con un registro «envio_caducado» y pide la imagen de nuevo en esa misma corrida. Un recibo que sí aparece sigue ganando; sin fecha comprobable del envío no se asume nada; bajo bloqueo de cupo no se caduca. No cambia el orden de motores ni el veto.",
   "components": [
     "SYS-SALA",
     "SVC-SALA-PRODUCTOR",
-    "EXT-ACTIONS",
-    "EXT-DRIVE"
+    "EXT-MOTORES-MEDIA"
   ],
   "tests": [
-    "python3 -m pytest tests/sala_consejo_nube_test.py (dos pruebas nuevas: el acta manda la instrucción del relator; un acta rota no toca un «sí» ni acepta enlaces ajenos)",
+    "python3 -m unittest tests/sala_recibos_test.py (seis pruebas nuevas: caduca y se vuelve a pedir; reciente o sin fecha sigue esperando; se apaga con 0 y no corre bajo bloqueo de cupo; el recibo del proveedor gana; la nueva petición respeta el cupo; sin motor con recibo no hay callejón)",
+    "python3 -m unittest discover -s tests -p '*_test.py'",
     "python3 nube/verificar.py",
     "verificar-impacto contra el atlas fijado."
   ],
-  "rollback": "Revertir el merge: aplicar vuelve a ignorar el acta y la nota del «no» vuelve a juntar las notas de los jueces. Sin tocar código basta con que el jurado deje de mandar acta."
+  "rollback": "Revertir el merge, o sin tocar código poner la REGLA imagen_recibo_caduca_horas en 0: un envío sin resultado vuelve a esperar conciliación indefinidamente."
 }
