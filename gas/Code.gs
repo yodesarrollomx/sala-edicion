@@ -302,6 +302,31 @@ function reglaGas_(nombre, porDefecto) {
   }
   return porDefecto;
 }
+/* AJUSTES QUE UN EDITOR CAMBIA DESDE LA SALA (28-nov-2026). Lista cerrada: nombre de la REGLA → qué valores
+   acepta. Nada que gaste dinero ni que cambie motores entra aquí; eso sigue en la hoja o con el agente. */
+var AJUSTES_EDITOR_ = {
+  semillero_activo:           { tipo: 'si_no', desc: '1 = la Sala propone ideas nuevas; 0 = en pausa (Ajustes de la Sala)' },
+  semillero_minimo_monton:    { tipo: 'entero', min: 0, max: 30, desc: 'ideas nuevas sólo si el montón tiene menos de este número de piezas listas; 0 = sin condición (Ajustes de la Sala)' },
+  consejo_activo:             { tipo: 'si_no', desc: '1 = el consejo juzga las cartas antes que los editores; 0 = no vota (Ajustes de la Sala)' },
+  consejo_tope_vueltas:       { tipo: 'entero', min: 0, max: 5, desc: 'veces que se rehace una lámina antes de que el consejo se haga a un lado; 0 = sin tope (Ajustes de la Sala)' },
+  consejo_nube_cartas:        { tipo: 'entero', min: 1, max: 20, desc: 'cartas que el consejo juzga por sesión (Ajustes de la Sala)' },
+  imagen_recibo_caduca_horas: { tipo: 'entero', min: 0, max: 72, desc: 'horas que una imagen pedida puede tardar antes de volver a pedirla; 0 = nunca (Ajustes de la Sala)' },
+  cambio_en_monton:           { tipo: 'lista', opciones: ['fuera', 'espera', 'publicable'], desc: 'qué hace el montón con una pieza con cambio pedido: fuera, espera o publicable (Ajustes de la Sala)' },
+  salida_activa:              { tipo: 'si_no', desc: '1 = se arman paquetes para publicar; 0 = en pausa (Ajustes de la Sala)' },
+  salida_piezas_por_sesion:   { tipo: 'entero', min: 1, max: 10, desc: 'piezas a las que el consejo les escribe texto por sesión (Ajustes de la Sala)' }
+};
+/* El valor ya limpio (texto) o null si ese nombre no es un ajuste de editor o el valor no es de los suyos. */
+function ajusteDeEditor_(nombre, valor) {
+  var a = Object.prototype.hasOwnProperty.call(AJUSTES_EDITOR_, String(nombre)) ? AJUSTES_EDITOR_[String(nombre)] : null;
+  if (!a || valor === null || valor === undefined || typeof valor === 'object') return null;
+  var v = String(valor).trim().toLowerCase();
+  if (a.tipo === 'si_no') return v === '1' || v === '0' ? v : null;
+  if (a.tipo === 'lista') return a.opciones.indexOf(v) >= 0 ? v : null;
+  if (!/^[0-9]{1,3}$/.test(v)) return null;
+  var n = parseInt(v, 10);
+  return n >= a.min && n <= a.max ? String(n) : null;
+}
+
 function json(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
@@ -1102,7 +1127,20 @@ function doPost(e) {
   if (d.accion === 'regla') {                      // 12-sep: prender/apagar reglas sin abrir el Sheet
     // Alejandro: «nada hardcodeado». Una regla vive en la hoja REGLAS; esto sólo la EDITA
     // (nombre → valor). Si el nombre no existe, se agrega al final con su descripción.
-    if (rolDe(d.clave) !== 'agente') return json({ error: 'solo el agente edita reglas' });
+    var rolRegla = rolDe(d.clave);
+    if (rolRegla !== 'agente') {
+      // 28-nov-2026 · Dirección: «que la misma Sala nos permita muchos ajustes». Un editor cambia desde
+      // Ajustes sólo lo que está en AJUSTES_EDITOR_, con valores acotados; lo demás sigue siendo del agente.
+      if (rolRegla !== 'editor' && rolRegla !== 'editor2') return json({ error: 'solo el agente edita reglas' });
+      var pedidos = Object.keys(d.set || {}), limpios = {}, descs = {};
+      for (var iA = 0; iA < pedidos.length; iA++) {
+        var vA = ajusteDeEditor_(pedidos[iA], d.set[pedidos[iA]]);
+        if (vA === null) return json({ error: 'ese ajuste no se cambia desde la Sala' });
+        limpios[pedidos[iA]] = vA; descs[pedidos[iA]] = AJUSTES_EDITOR_[pedidos[iA]].desc;
+      }
+      if (!pedidos.length) return json({ error: 'ese ajuste no se cambia desde la Sala' });
+      d.set = limpios; d.desc = descs;
+    }
     var hr = hoja('REGLAS'); if (!hr) return json({ error: 'no existe la hoja REGLAS (corre accion=hojas)' });
     var dr = hr.getDataRange().getValues(), n = 0;
     Object.keys(d.set || {}).forEach(function (k) {
@@ -1112,7 +1150,8 @@ function doPost(e) {
       else hr.appendRow([k, String(d.set[k]), d.desc && d.desc[k] ? d.desc[k] : '']);
       n++;
     });
-    bitacora('Reglas editadas: ' + Object.keys(d.set || {}).join(', '), '');
+    bitacora('Reglas editadas: ' + Object.keys(d.set || {}).join(', '),
+             rolRegla === 'agente' ? '' : 'desde Ajustes · ' + nombreDe(rolRegla));
     return jsonR({ ok: true, editadas: n });
   }
 

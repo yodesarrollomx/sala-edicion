@@ -128,9 +128,43 @@ def semillero_en_pausa(reglas):
     return str((reglas or {}).get('semillero_activo', '1')).strip().lower() in ('0', 'no', 'false', 'pausa')
 
 
+def listas_en_el_monton(expedientes):
+    """Piezas con paquete armado que todavía no se publican: lo que «Te toca» enseña como el montón."""
+    from sala_salida import es_publicada
+    return sum(1 for e in (expedientes or {}).values()
+               if isinstance(e, dict) and isinstance(e.get('paquete'), dict) and not es_publicada(e))
+
+
+def monton_suficiente(reglas, leer=None):
+    """28-nov-2026 · semillero por demanda. Con REGLAS `semillero_minimo_monton` = N (mayor que 0) sólo se
+    proponen ideas si el montón tiene menos de N piezas listas; 0, vacía o ilegible = sin condición.
+    Devuelve (True, motivo) cuando NO hay que sembrar. Si el Sheet no entrega los expedientes no se
+    supone un montón vacío (INVIOLABLE 4): no se siembra y se dice por qué."""
+    try:
+        minimo = int(float(str((reglas or {}).get('semillero_minimo_monton') or 0)))
+    except ValueError:
+        minimo = 0
+    if minimo <= 0:
+        return False, ''
+    try:
+        if leer is None:
+            from sala_salida import leer_expedientes as leer
+        listas = listas_en_el_monton(leer())
+    except Exception as e:                           # noqa: BLE001 — sin lectura no se decide a ciegas
+        return True, 'no pude leer el montón (%s); no se proponen ideas a ciegas' % sala.redactar(str(e))[:120]
+    if listas >= minimo:
+        return True, 'el montón tiene %d piezas listas (mínimo %d): no hacen falta ideas nuevas' % (listas, minimo)
+    return False, 'el montón tiene %d piezas listas, menos de %d: se proponen ideas' % (listas, minimo)
+
+
 def semillero(simular, reglas, cola):
     if semillero_en_pausa(reglas):
         sala.avisar('· semillero en pausa (REGLAS semillero_activo = 0): no se proponen ideas ni premisas')
+        return 0
+    sobra, motivo = monton_suficiente(reglas)
+    if motivo:
+        sala.avisar('· semillero por demanda (REGLAS semillero_minimo_monton): %s' % motivo)
+    if sobra:
         return 0
     nodos, _ = leer_hoja('arbol', 'nodos', 'arbol.json')
     ideas, fuente = leer_hoja('ideas', 'ideas', 'ideas.json')

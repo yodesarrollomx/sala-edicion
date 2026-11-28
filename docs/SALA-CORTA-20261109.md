@@ -128,3 +128,27 @@ Desde este cambio: si el proveedor no tiene recibo y el envío lleva más de
 `imagen_recibo_caduca_horas` (REGLAS; 6 por omisión, `0` = nunca caduca), el envío se cierra como
 «envio_caducado» y la imagen se pide de nuevo en esa misma corrida, con el orden de `imagen_motores`.
 El aviso `RECIBO_CADUCADO` queda en la bitácora de la corrida. Un recibo que sí aparece gana siempre.
+
+## 28-nov-2026 · Ajustes con un toque
+
+Dirección: «que la misma Sala nos permita muchos ajustes, que lo divida por cosas… que todo lo podamos
+modificar y cambiar el comportamiento», y que cualquiera lo sepa usar.
+
+- **Dónde:** puerta Ajustes → «Cómo está puesta la Sala». Cuatro grupos: qué se produce, el consejo, tu
+  montón y la salida, textos y candados. Cada ajuste dice en llano qué hace hoy.
+- **Cómo se cambia:** el que trae botones se cambia ahí mismo (elegir una opción, o − / + para un número).
+  Queda guardado al momento en la hoja REGLAS y en la bitácora («Reglas editadas… desde Ajustes · nombre»).
+  El que no trae botones dice en qué pestaña de la hoja se cambia.
+- **Quién:** Alejandro y Sayri. Un lector sólo lee.
+- **Qué se puede cambiar desde la Sala:** la lista cerrada `AJUSTES_EDITOR_` de `gas/Code.gs`, con su rango:
+  `semillero_activo`, `semillero_minimo_monton` (0–30), `consejo_activo`, `consejo_tope_vueltas` (0–5),
+  `consejo_nube_cartas` (1–20), `imagen_recibo_caduca_horas` (0–72), `cambio_en_monton`
+  (fuera, espera, publicable), `salida_activa`, `salida_piezas_por_sesion` (1–10). Lo que gasta dinero o
+  cambia motores (video, historias, `imagen_motores`) **no** entra: sigue en la hoja.
+- **Para agregar un ajuste:** una entrada en `AJUSTES_EDITOR_` (y publicar el Apps Script) y su renglón en
+  `pintarReglasSala` de `index.html`. Sin las dos cosas, el botón contesta «todavía no se puede cambiar
+  desde aquí» y no cambia nada.
+
+**Semillero por demanda.** `semillero_minimo_monton` = N: la nube sólo propone ideas nuevas si el montón
+tiene menos de N piezas listas (con paquete y sin publicar). `0` quita la condición. Si no puede leer el
+montón, no siembra a ciegas y lo dice en la corrida.
