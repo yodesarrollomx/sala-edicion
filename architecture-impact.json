@@ -1,6 +1,6 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
-  "proposal_id": "CHG-SALA-CORTA-20261109",
+  "proposal_id": "CHG-SALA-ROAST-ROOM-20261107",
   "summary": "Ajustes con un toque: Dirección pidió el 28-nov-2026 que la misma Sala permita cambiar su comportamiento, dividido por partes y sin tocar código ni la hoja. Ajustes enseña cada regla en llano con su control (elegir una opción o subir y bajar un número) y manda accion «regla»; el Apps Script acepta de un editor sólo los ajustes de la lista cerrada AJUSTES_EDITOR_ (semillero_activo, semillero_minimo_monton, consejo_activo, consejo_tope_vueltas, consejo_nube_cartas, imagen_recibo_caduca_horas, cambio_en_monton, salida_activa, salida_piezas_por_sesion), con valores acotados, y lo anota en la bitácora con el nombre del editor. Nada que gaste dinero o cambie motores entra en la lista; el agente sigue editando cualquier regla. Semillero por demanda: con semillero_minimo_monton = N la nube sólo propone ideas si el montón tiene menos de N piezas listas; si no puede leer el montón, no siembra a ciegas.",
   "components": [
     "SYS-SALA",
