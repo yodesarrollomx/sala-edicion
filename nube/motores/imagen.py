@@ -265,6 +265,9 @@ def generar(receta, reglas):
         orden = [m for m in orden if m in ('hidream_demo', 'hidream_o1', 'openai_broker')]
     # Veto de Dirección: ni el orden explícito ni el respaldo heredado lo reactivan.
     orden = [m for m in orden if not vetada({'motor': m})]
+    if (reglas or {}).get('_imagen_solo_recibo') and not orden:
+        # Ningún motor de la lista guarda recibo: no hay nada que conciliar (y así el envío puede caducar).
+        raise ReciboNoConfirmado('ningún motor con recibo que conciliar', intermitente=True)
     avisos = []
     sin_cupo = False
     sin_servicio = False

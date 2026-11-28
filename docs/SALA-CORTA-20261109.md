@@ -116,3 +116,15 @@ comentario con la liga, el texto de Facebook y la revisión contra candados. Nad
 
 Ninguna publicación nueva, ninguna corrida del consejo de nube y ninguna semana de latidos en
 verde. Las cifras son lecturas del 9-nov-2026 y conservan esa fecha.
+
+## 28-nov-2026 · un envío de imagen sin resultado caduca
+
+La mesa no produjo una sola imagen del 14 al 28 de noviembre. Antes de pedir una imagen, la nube deja
+una marca de «enviado» (`nube/sala_recibos.py`); si la corrida se corta o todos los motores fallan
+antes de guardar el resultado, la marca se queda y la toma sólo podía «conciliarse», nunca volver a
+pedirse. Cada corrida terminaba con `RECIBO_NO_CONFIRMADO` en las 8 láminas del tope.
+
+Desde este cambio: si el proveedor no tiene recibo y el envío lleva más de
+`imagen_recibo_caduca_horas` (REGLAS; 6 por omisión, `0` = nunca caduca), el envío se cierra como
+«envio_caducado» y la imagen se pide de nuevo en esa misma corrida, con el orden de `imagen_motores`.
+El aviso `RECIBO_CADUCADO` queda en la bitácora de la corrida. Un recibo que sí aparece gana siempre.

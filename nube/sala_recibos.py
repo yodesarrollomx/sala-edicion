@@ -4,6 +4,7 @@ Un draft por identidad de toma; activos inmutables, relectura después de cada
 escritura y conciliación de envíos inciertos antes de otra llamada al motor.
 No guarda credenciales, no convierte drafts en releases públicos.
 """
+import datetime as dt
 import hashlib
 import io
 import json
@@ -134,10 +135,11 @@ class Recibos:
             raise MotorError('Escritura privada sin confirmar o en conflicto; requiere conciliación')
         return existing
 
-    def pending(self, plan_sha):
-        names = {a['name'] for a in (self.find() or {}).get('assets', [])}
-        pending = False
-        for name in sorted(names):
+    def pendientes(self, plan_sha):
+        """Envíos sin resultado ni negativa confirmada: [(activo, creado_en o None)]."""
+        assets = {a['name']: a for a in (self.find() or {}).get('assets', [])}
+        out = []
+        for name in sorted(assets):
             if not name.startswith('envio-'):
                 continue
             sent = self.get(name)
@@ -145,14 +147,50 @@ class Recibos:
                 raise MotorError('Marcador de envío sin confirmar')
             refused = self.get(name.replace('envio-', 'rechazo-', 1))
             if refused is None:
-                pending = True
+                out.append((name, assets[name].get('created_at')))
             elif not negativa_confirmada(refused[0], plan_sha):
                 raise MotorError('Negativa de cuota sin confirmar; no repetir')
-        return pending
+        return out
+
+    def pending(self, plan_sha):
+        return bool(self.pendientes(plan_sha))
+
+    def caducar(self, plan_sha, horas, ahora=None):
+        """Cierra los envíos sin resultado que llevan más de `horas`. True sólo si ya no queda ninguno.
+
+        28-nov-2026: un envío cortado antes de guardar su resultado dejaba la toma en
+        «sólo conciliar» para siempre (la mesa estuvo parada del 14 al 28 de noviembre). Se llama
+        después de que la conciliación con el proveedor no encontró recibo. Sin fecha
+        comprobable del envío no se asume nada: sigue pendiente.
+        """
+        if horas <= 0:
+            return False
+        ahora = ahora or dt.datetime.now(dt.timezone.utc)
+        quedan = False
+        for name, creado in self.pendientes(plan_sha):
+            try:
+                edad = ahora - dt.datetime.fromisoformat(str(creado).replace('Z', '+00:00'))
+            except (TypeError, ValueError):
+                quedan = True
+                continue
+            if edad < dt.timedelta(hours=horas):
+                quedan = True
+                continue
+            self.put(name.replace('envio-', 'rechazo-', 1), {'estado': 'envio_caducado', 'plan_sha256': plan_sha})
+        return not quedan
+
+
+def horas_caducidad(reglas):
+    """REGLAS `imagen_recibo_caduca_horas`: horas que un envío sin resultado bloquea su toma (6; 0 = nunca caduca)."""
+    try:
+        return float(str((reglas or {}).get('imagen_recibo_caduca_horas') or 6))
+    except ValueError:
+        return 6.0
 
 
 def negativa_confirmada(record, plan_sha):
-    if record == {'estado': 'cupo_sin_imagen', 'plan_sha256': plan_sha}:
+    if record in ({'estado': 'cupo_sin_imagen', 'plan_sha256': plan_sha},
+                  {'estado': 'envio_caducado', 'plan_sha256': plan_sha}):
         return True
     return any(record == {'estado': 'rechazo_sin_imagen', 'plan_sha256': plan_sha,
                            'motivo': motivo}
@@ -194,9 +232,11 @@ def ejecutar(rid, source, preparar, reglas, solo_recibo=False, store=None):
                     or vetada({'motor': meta.get('motor')})):
                 raise MotorError('Resultado privado incompatible con el plan o con el veto vigente')
             return plan, photo, meta
-        pending = store.pending(digest(canonical(plan)))
+        plan_sha = digest(canonical(plan))
+        pending = store.pending(plan_sha)
         effective['_imagen_solo_recibo'] = solo_recibo or pending
-        if not effective['_imagen_solo_recibo']:
+
+        def enviar():
             actuales = {m.strip() for m in str(reglas.get('imagen_motores') or 'hidream_demo').split(',')}
             previstos = {m.strip() for m in str(effective['imagen_motores']).split(',')}
             if not previstos.issubset(actuales):
@@ -206,24 +246,38 @@ def ejecutar(rid, source, preparar, reglas, solo_recibo=False, store=None):
                 raise imagen.RechazoImagen(rechazo_actual[0]['motivo'])
             if rechazo_actual:
                 raise imagen.CupoImagen('Cuota rechazada en este intento; esperar otra ejecución', intermitente=True)
-            store.put('envio-' + store.owner + '.zip', {'plan_sha256': digest(canonical(plan)), 'estado': 'enviado'})
+            store.put('envio-' + store.owner + '.zip', {'plan_sha256': plan_sha, 'estado': 'enviado'})
+
+        if not effective['_imagen_solo_recibo']:
+            enviar()
         try:
-            photo, ext, motor, avisos = imagen.generar(plan['d']['receta'], effective)
+            try:
+                photo, ext, motor, avisos = imagen.generar(plan['d']['receta'], effective)
+            except imagen.ReciboNoConfirmado:
+                # El proveedor no tiene recibo de ese envío. Si el envío ya caducó, se cierra y se
+                # pide la imagen de nuevo en esta misma corrida; si no, sigue en conciliación.
+                horas = horas_caducidad(reglas)
+                if solo_recibo or not pending or not store.caducar(plan_sha, horas):
+                    raise
+                effective['_imagen_solo_recibo'] = False
+                enviar()
+                photo, ext, motor, avisos = imagen.generar(plan['d']['receta'], effective)
+                avisos = list(avisos) + ['RECIBO_CADUCADO: envío anterior sin resultado tras %g h; se pidió de nuevo' % horas]
         except imagen.RechazoImagen as e:
             if not effective['_imagen_solo_recibo'] and str(effective.get('imagen_motores') or 'hidream_demo').strip() in ('hidream_demo', 'hidream_o1'):
                 store.put('rechazo-' + store.owner + '.zip',
                           {'estado': 'rechazo_sin_imagen', 'motivo': e.motivo,
-                           'plan_sha256': digest(canonical(plan))})
+                           'plan_sha256': plan_sha})
             raise
         except imagen.CupoImagen:
             # Sólo el adaptador HiDream confirma la negativa explícita sin pago/fallback.
             if not effective['_imagen_solo_recibo'] and str(effective.get('imagen_motores') or 'hidream_demo').strip() == 'hidream_demo':
-                store.put('rechazo-' + store.owner + '.zip', {'estado': 'cupo_sin_imagen', 'plan_sha256': digest(canonical(plan))})
+                store.put('rechazo-' + store.owner + '.zip', {'estado': 'cupo_sin_imagen', 'plan_sha256': plan_sha})
             raise
         except imagen.ReciboNoConfirmado:
             raise imagen.ReciboNoConfirmado('Envío anterior sin resultado confirmado; pendiente de conciliación', intermitente=True) from None
         meta = {'ext': ext, 'motor': motor, 'modelo': imagen.modelo_de(motor, effective),
-                'plan_sha256': digest(canonical(plan)),
+                'plan_sha256': plan_sha,
                 'receta_sha256': effective.get('_receta_proveedor_sha256') or digest(imagen.preparar_receta(plan['d']['receta'], effective).encode()),
                 'recibo_imagen': effective.get('_imagen_recibo_id'),
                 'parametros_confirmados': effective.get('_imagen_parametros', {}), 'avisos': avisos}

@@ -1,4 +1,5 @@
 import copy
+import datetime as dt
 import hashlib
 import io
 import json
@@ -147,6 +148,64 @@ class Persistence(unittest.TestCase):
         with patch.object(imagen,'generar',side_effect=lookup):
             _,_,meta=self.run_image(self.store(GITHUB_RUN_ID='124'))
         self.assertEqual(meta['receta_sha256'],'c'*64)
+    def age_send(self, hours):
+        """Fecha el marcador de envío como lo hace GitHub (created_at del activo)."""
+        when=(dt.datetime.now(dt.timezone.utc)-dt.timedelta(hours=hours)).strftime('%Y-%m-%dT%H:%M:%SZ')
+        for a in self.api.releases[0]['assets']:
+            if a['name'].startswith('envio-'):a['created_at']=when
+    def lost_send(self):
+        with patch.object(imagen,'generar',side_effect=MotorError('timeout')):
+            with self.assertRaises(MotorError):self.run_image()
+    def test_expired_send_is_closed_and_requested_again(self):
+        # 28-nov-2026: un envío cortado dejaba la toma en «sólo conciliar» para siempre.
+        self.lost_send();self.age_send(7)
+        modes=[]
+        def gen(prompt,rules):
+            modes.append(rules['_imagen_solo_recibo'])
+            if rules['_imagen_solo_recibo']:raise imagen.ReciboNoConfirmado('missing')
+            return PHOTO,'png','cloudflare_flux2',[]
+        with patch.object(imagen,'generar',side_effect=gen):
+            plan,photo,meta=self.run_image(self.store(GITHUB_RUN_ID='124'))
+        self.assertEqual(modes,[True,False]);self.assertEqual(photo,PHOTO)
+        self.assertTrue(any(a.startswith('RECIBO_CADUCADO') for a in meta['avisos']))
+        plan_sha=digest(canonical(plan))
+        self.assertEqual(self.store().get('rechazo-123-1.zip')[0],{'estado':'envio_caducado','plan_sha256':plan_sha})
+        with patch.object(imagen,'generar',side_effect=AssertionError('must not generate')):
+            self.assertEqual(self.run_image(self.store(GITHUB_RUN_ID='125'))[1],PHOTO)
+    def test_recent_or_undated_send_keeps_waiting(self):
+        self.lost_send()
+        for hours in (None,1):
+            if hours:self.age_send(hours)
+            with self.subTest(hours=hours),patch.object(imagen,'generar',side_effect=imagen.ReciboNoConfirmado('missing')) as gen:
+                with self.assertRaisesRegex(imagen.ReciboNoConfirmado,'conciliación'):
+                    self.run_image(self.store(GITHUB_RUN_ID='124'))
+                self.assertEqual(gen.call_count,1)
+        self.assertIsNone(self.store().get('rechazo-123-1.zip'))
+    def test_expiry_can_be_turned_off_and_never_runs_under_quota_block(self):
+        self.lost_send();self.age_send(48)
+        with patch.object(imagen,'generar',side_effect=imagen.ReciboNoConfirmado('missing')) as gen:
+            with self.assertRaises(imagen.ReciboNoConfirmado):
+                self.run_image(self.store(GITHUB_RUN_ID='124'),rules={'imagen_recibo_caduca_horas':'0'})
+            with self.assertRaises(imagen.ReciboNoConfirmado):
+                ejecutar(RID,SOURCE,lambda:self.fail('must not think'),{},True,store=self.store(GITHUB_RUN_ID='125'))
+        self.assertEqual(gen.call_count,2)
+        self.assertIsNone(self.store().get('rechazo-123-1.zip'))
+    def test_provider_receipt_wins_over_expiry(self):
+        self.lost_send();self.age_send(48)
+        with patch.object(imagen,'generar',return_value=(PHOTO,'png','hidream_demo',[])) as gen:
+            _,_,meta=self.run_image(self.store(GITHUB_RUN_ID='124'))
+        self.assertEqual(gen.call_count,1);self.assertTrue(gen.call_args.args[1]['_imagen_solo_recibo'])
+        self.assertEqual(meta['avisos'],[])
+    def test_expired_send_respects_quota_on_the_new_request(self):
+        self.lost_send();self.age_send(7)
+        def gen(prompt,rules):
+            if rules['_imagen_solo_recibo']:raise imagen.ReciboNoConfirmado('missing')
+            raise imagen.CupoImagen('429')
+        with patch.object(imagen,'generar',side_effect=gen):
+            with self.assertRaises(imagen.CupoImagen):self.run_image(self.store(GITHUB_RUN_ID='124'))
+    def test_receipt_only_with_no_receipt_engine_is_unconfirmed_not_a_dead_end(self):
+        with self.assertRaises(imagen.ReciboNoConfirmado):
+            imagen.generar('receta sintética',{'imagen_motores':'cloudflare_flux2,cloudflare','_imagen_solo_recibo':True,'_imagen_prompt_confirmado':'synthetic'})
     def test_quota_refusal_allows_next_run_but_not_same_attempt(self):
         with patch.object(imagen,'generar',side_effect=imagen.CupoImagen('429')) as gen:
             for _ in range(2):
