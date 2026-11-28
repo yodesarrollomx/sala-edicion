@@ -59,6 +59,11 @@ vivo. Las actas son el guion que esa vista va a reproducir.
   jueces completos el consejo se abstiene.
 - REGLAS `salida_activa` = `0`: no se arman paquetes. `salida_excluir`: piezas que no salen hasta
   que Dirección lo diga. `salida_piezas_por_sesion` (por omisión 3): textos por sesión.
+- REGLAS `consejo_tope_vueltas` (por omisión 2; `0` = sin tope): cuántas veces se rehace una lámina por un
+  «no» antes de que el consejo se haga a un lado. La mesa lleva la cuenta en la tira (`vueltas`); al llegar
+  al tope la carta sale del expediente como omitida («tope de 2 vueltas: la deciden los editores»), sigue en
+  la mesa con la nota del jurado y la deciden Alejandro o Sayri. Una orden de cambio de los editores
+  empieza la cuenta de nuevo. (28-nov-2026: 80 veredictos, 80 rechazos, ninguna salida.)
 - Pausar la tarea programada «Consejo de la Sala».
 
 ## Procedimiento de cada sesión

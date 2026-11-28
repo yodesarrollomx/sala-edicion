@@ -764,6 +764,11 @@ def corrida(ensayo=False):
     sala.avisar('Roast Room · %d carta(s) por juzgar · motores: %s · llamadas hoy ≈%d de %d'
                 % (len(cartas), ','.join(motores), usadas, tope_dia))
     juzgadas = 0
+    vueltas = tope_de_vueltas(reglas)
+    agotadas = [c for c in cartas if vueltas_agotadas(c, vueltas)]
+    if agotadas:
+        sala.avisar('· %d carta(s) llegaron al tope de %d vueltas; las deciden los editores' % (len(agotadas), vueltas))
+        cartas = [c for c in cartas if c not in agotadas]
     for carta in cartas[:tope_cartas]:
         if usadas + LLAMADAS_POR_CARTA > tope_dia:
             sala.avisar('Tope diario de llamadas alcanzado; lo demás espera a mañana o a los editores.')
@@ -824,6 +829,30 @@ def _entero(reglas, nombre, defecto):
         return int(float(_regla(reglas, nombre, str(defecto))))
     except ValueError:
         return defecto
+
+
+def tope_de_vueltas(reglas):
+    """REGLAS `consejo_tope_vueltas` (2; 0 = sin tope): cuántas veces se rehace una lámina antes de
+    que el consejo se haga a un lado y la decidan Alejandro o Sayri."""
+    return max(0, _entero(reglas, 'consejo_tope_vueltas', 2))
+
+
+def vueltas_agotadas(carta, tope):
+    """Posiciones abiertas de la carta cuya lámina ya se rehízo `tope` veces (la mesa lo anota en la
+    tira como `vueltas`). 28-nov-2026: sin esto, cada «no» del consejo mandaba otra versión al mismo
+    jurado sin fin: 80 veredictos y 80 rechazos entre el 12 y el 21 de noviembre."""
+    p = carta['p']
+    if tope <= 0 or p.get('tipo') != 'laminas':
+        return []
+    lams = laminas_de_carta(p, _tira(str(p.get('id') or '')))
+    out = []
+    for i in carta['abiertas']:
+        try:
+            if i < len(lams) and lams[i] and int(float(lams[i].get('vueltas') or 0)) >= tope:
+                out.append(i)
+        except (TypeError, ValueError):
+            pass
+    return out
 
 
 def nube_encendida(reglas):
@@ -951,11 +980,14 @@ def expediente():
         doc['candados'] = leer_candados()
         cartas = cartas_pendientes(sala.get('dia', fresco='1'))
         tope = max(1, _entero(reglas, 'consejo_nube_cartas', 5))
+        vueltas = tope_de_vueltas(reglas)
         doc['pendientes_en_mesa'] = len(cartas)
         for carta in cartas:
             pid = str(carta['p']['id'])
             if carta['p'].get('video'):
                 doc['omitidas'].append({'id': pid, 'motivo': 'corte de video: en pausa, lo ven los editores'})
+            elif vueltas_agotadas(carta, vueltas):
+                doc['omitidas'].append({'id': pid, 'motivo': 'tope de %d vueltas: la deciden los editores' % vueltas})
             elif len(doc['cartas']) >= tope:
                 doc['omitidas'].append({'id': pid, 'motivo': 'tope por sesión; entra en la siguiente'})
             else:
@@ -1098,6 +1130,9 @@ def aplicar(crudo, ensayo=False):
         p = carta['p']
         if p.get('video'):
             sala.avisar('· %s: es un corte de video; el consejo de nube no lo juzga' % pid)
+            continue
+        if vueltas_agotadas(carta, tope_de_vueltas(reglas)):
+            sala.avisar('· %s: llegó al tope de vueltas; la deciden los editores' % pid)
             continue
         tira = _tira(pid) if p.get('tipo') == 'laminas' else None
         if p.get('tipo') == 'laminas' and not tira:
