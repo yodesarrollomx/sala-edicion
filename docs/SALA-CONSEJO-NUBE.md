@@ -84,8 +84,12 @@ vivo. Las actas son el guion que esa vista va a reproducir.
 5. **Votar.** Por cada posición abierta:
    - elegir la toma que se pone a votación (la mejor) y anotarla en `tomas`;
    - votar como cada uno de los seis jueces de `jueces`, por separado y con su lente (la del
-     especialista viene en cada carta). «Sí» sólo si la publicaría tal cual. En un «no», una nota
-     concreta de qué cambiar (máx. 220 caracteres) y, si rompe candados, sus ids.
+     especialista viene en cada carta). **Los candados frenan, los gustos no** (Dirección,
+     28-nov-2026): un juez vota «no» sólo por un defecto, y lo nombra al inicio de su nota (máx.
+     220 caracteres): rompe un candado (con su id), la imagen dice otra cosa que el texto,
+     ortografía o texto que no se lee, rostro, manos o cuerpo deformes, o una nota previa de los
+     editores sin cumplir. Todo lo demás es gusto: vota «sí» y deja su mejora en la razón; queda
+     en el acta («Mejoras de gusto (no frenan)») y no regresa la lámina. Ante la duda, es gusto.
    - Los candados de tipo `veto` no se negocian. Si algo no se puede comprobar con lo que se ve,
      se dice en la nota. No se acomodan votos para llegar a un resultado.
 6. **Mandar los votos.** Guardar el JSON en un archivo y lanzar:
