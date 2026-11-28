@@ -64,7 +64,7 @@ class Repairs(unittest.TestCase):
     def test_visual_correction_never_disappears_when_translator_fails(self):
         with patch.object(cerebro,'_gemini',side_effect=MotorError('offline')):
             for note in ['Acerca el plano','Retira la mesa y muestra la maqueta']:
-                with self.subTest(note=note), self.assertRaisesRegex(MotorError,'Corrección visual pendiente'):
+                with self.subTest(note=note), self.assertRaisesRegex(MotorError,r'Corrección visual pendiente: sin traductor no se aplica la nota \(offline\)'):
                     cerebro.fotografia_guion('Texto','Tres personas con planos',note,'',{})
             self.assertEqual(cerebro.fotografia_guion('Texto','Tres personas con planos','','',{})[1],'guion-visual')
     def test_new_caption_limit_both_paths_and_historical_not_rewritten(self):

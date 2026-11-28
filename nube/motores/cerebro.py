@@ -265,10 +265,12 @@ def fotografia_guion(dice, ve, nota, referencia, reglas, variante=1):
             return {'texto': validar_texto_nuevo(d.get('texto')) if cambia_texto else caption, 'receta': scene, 'porque': 'Fotografía desde la acción del guion; texto compuesto por separado.'}, 'gemini', avisos
     except (MotorError, ContenidoVetado) as e:
         avisos.append(str(e))
+    # 28-nov-2026: el motivo del traductor se perdía y la corrida sólo decía «sin traductor». Ya viene redactado.
+    porque = ' (%s)' % (sala.redactar(avisos[-1])[:160] if avisos else 'el traductor contestó algo que no sirve')
     if cambia_texto:
-        raise MotorError('Corrección explícita de texto pendiente: no respondió el traductor gratuito', intermitente=True)
+        raise MotorError('Corrección explícita de texto pendiente: no respondió el traductor gratuito' + porque, intermitente=True)
     if str(nota or '').strip():
-        raise MotorError('Corrección visual pendiente: sin traductor no se aplica la nota', intermitente=True)
+        raise MotorError('Corrección visual pendiente: sin traductor no se aplica la nota' + porque, intermitente=True)
     # La descripción visual del guion es la fuente; no se sustituye por una pareja posando.
     visual = re.sub(r'["“”].*?["“”]', '', context)
     visual = re.sub(r'\b(texto|caption|t[ií]tulo|letrero|tipograf[ií]a)\s*:.*', '', visual, flags=re.I)

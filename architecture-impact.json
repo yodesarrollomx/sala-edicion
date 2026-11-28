@@ -1,21 +1,17 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-ROAST-ROOM-20261107",
-  "summary": "Ajustes con un toque: Dirección pidió el 28-nov-2026 que la misma Sala permita cambiar su comportamiento, dividido por partes y sin tocar código ni la hoja. Ajustes enseña cada regla en llano con su control (elegir una opción o subir y bajar un número) y manda accion «regla»; el Apps Script acepta de un editor sólo los ajustes de la lista cerrada AJUSTES_EDITOR_ (semillero_activo, semillero_minimo_monton, consejo_activo, consejo_tope_vueltas, consejo_nube_cartas, imagen_recibo_caduca_horas, cambio_en_monton, salida_activa, salida_piezas_por_sesion), con valores acotados, y lo anota en la bitácora con el nombre del editor. Nada que gaste dinero o cambie motores entra en la lista; el agente sigue editando cualquier regla. Semillero por demanda: con semillero_minimo_monton = N la nube sólo propone ideas si el montón tiene menos de N piezas listas; si no puede leer el montón, no siembra a ciegas.",
+  "summary": "La mesa dice por qué no pudo traducir una nota: el 28-nov-2026, ya destrabada, varias láminas quedaron en «Corrección visual pendiente: sin traductor no se aplica la nota» sin el motivo (el error del traductor se guardaba y nunca se imprimía). Ahora el aviso lleva entre paréntesis el motivo ya redactado (cuota, sin llave, tiempo agotado o respuesta inservible). No cambia qué se traduce ni con qué motor.",
   "components": [
     "SYS-SALA",
-    "GAS-SALA",
-    "SHEET-SALA",
-    "EXT-GMAIL",
-    "SVC-SALA-PRODUCTOR"
+    "SVC-SALA-PRODUCTOR",
+    "EXT-MOTORES-MEDIA"
   ],
   "tests": [
-    "node --test tests/ajustes-gas.test.cjs (un editor cambia un ajuste de la lista; fuera de lista o de rango no se escribe nada; lector y consejo no editan; el agente sigue igual)",
-    "node tests/salida.browser.cjs (recorrido nuevo «ajustes»: editor y lector)",
-    "python3 -m unittest tests/sala_corta_test.py (semillero por demanda)",
+    "python3 -m unittest tests/sala_recibos_test.py (el aviso lleva el motivo del traductor)",
     "python3 -m unittest discover -s tests -p '*_test.py'",
     "python3 nube/verificar.py",
     "verificar-impacto contra el atlas fijado."
   ],
-  "rollback": "Revertir el merge y publicar la versión anterior del Apps Script: los editores vuelven a leer los ajustes sin poder cambiarlos. Sin tocar código, semillero_minimo_monton en 0 quita la condición del semillero."
+  "rollback": "Revertir el merge: el aviso vuelve a salir sin el motivo."
 }
