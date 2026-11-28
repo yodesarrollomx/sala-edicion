@@ -610,5 +610,62 @@ async function libro(base,width){
   assert.deepEqual([...new Set(writes.map(x=>x.accion))],['expediente']);
   assert.deepEqual(errors,[]);console.log(JSON.stringify({width,recorrido:'cambio-en-monton',regla,errors:0,ordenes:writes.length}));
   await context.close();
+ }
+ /* ── 28-nov · AJUSTES CON UN TOQUE: «que la misma Sala nos permita muchos ajustes». Un editor cambia un ajuste desde
+       Ajustes (accion «regla»); la pantalla sólo da por guardado lo que el backend confirma, y un lector sólo lee. ── */
+ for(const rol of ['editor','lector']){
+  const width=390,context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage(),errors=[],writes=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.addInitScript(r=>{if(!localStorage.getItem('sala_clave')){localStorage.setItem('sala_clave','synthetic');localStorage.setItem('sala_rol',r);localStorage.setItem('sala_guia','1');localStorage.setItem('sala_guia_v3','1');}},rol);
+  const reglas={nube_ejecuta_etapas:'prospecto',semillero_activo:'1',consejo_activo:'1',consejo_motores:'claude',consejo_tope_vueltas:'2'},modo={regla:'ok'};
+  await page.route('**/*',async route=>{
+   const req=route.request(),u=new URL(req.url());
+   if(req.method()==='POST'){const d=JSON.parse(req.postData()||'{}');writes.push(d);
+    if(d.accion==='regla'){if(modo.regla==='viejo')return route.fulfill({json:{error:'solo el agente edita reglas'}});if(modo.regla==='cae')return route.abort('failed');Object.assign(reglas,d.set);return route.fulfill({json:{ok:true,editadas:1}});}
+    return route.fulfill({json:{ok:true}});}
+   if(u.hostname==='script.google.com'){
+    const r=u.searchParams.get('recurso');
+    if(r==='dia')return route.fulfill({json:dia(rol)});
+    if(r==='expedientes')return route.fulfill({json:{ok:true,expedientes:{}}});
+    if(r==='reglas')return route.fulfill({json:{ok:true,reglas:{...reglas},motores:[]}});
+    return route.fulfill({json:{ok:true,cola:[],fabrica:[],ideas:[]}});
+   }
+   return estatico(route,u,rol);
+  });
+  await page.goto(base);
+  await page.waitForFunction(()=>typeof irVista==='function'&&typeof REGLAS_SALA!=='undefined',null,{timeout:30000});
+  await page.evaluate(()=>irVista('aj'));
+  await page.waitForSelector('#ajReglas [data-aj]',{timeout:30000});
+  const boton=(k,v)=>page.locator(`#ajReglas [data-aj="${k}"][data-val="${v}"]`);
+  const aviso=()=>page.locator('#ajReglasAviso').textContent();
+  assert.deepEqual(await page.locator('#ajReglas .aj-grupo').allTextContents(),['Qué se produce','El consejo','Tu montón y la salida','Textos y candados']);
+  assert.equal(await boton('cambio_en_monton','fuera').getAttribute('aria-pressed'),'true','sin la regla, lo de siempre');
+  if(rol==='lector'){
+   assert.equal(await page.locator('#ajReglas [data-aj]:not([disabled])').count(),0,'un lector no cambia nada');
+   assert.match(await page.locator('#ajReglas .aj-nota').textContent(),/Sólo Alejandro y Sayri/);
+  }else{
+   // elegir una opción: UNA escritura, y la pantalla la enseña ya elegida
+   await boton('cambio_en_monton','espera').click();
+   await page.waitForFunction(()=>/^Guardado/.test(document.querySelector('#ajReglasAviso').textContent),null,{timeout:15000});
+   assert.deepEqual(writes.map(w=>[w.accion,w.clave,JSON.stringify(w.set)]),[['regla','synthetic','{"cambio_en_monton":"espera"}']]);
+   assert.equal(await boton('cambio_en_monton','espera').getAttribute('aria-pressed'),'true');
+   // subir un número: manda el siguiente y respeta el rango
+   await boton('consejo_tope_vueltas','3').click();
+   await page.waitForFunction(()=>document.querySelector('#ajReglas [data-aj="consejo_tope_vueltas"][data-val="4"]'),null,{timeout:15000});
+   assert.equal(JSON.stringify(writes[1].set),'{"consejo_tope_vueltas":"3"}');
+   assert.match(await page.locator('#ajReglas').innerText(),/Después de 3 vueltas rehaciendo una imagen/);
+   // un backend que todavía no acepta al editor: se dice y NO se da por cambiado
+   modo.regla='viejo';await boton('semillero_activo','0').click();
+   await page.waitForFunction(()=>/todavía no se puede cambiar desde aquí/.test(document.querySelector('#ajReglasAviso').textContent),null,{timeout:15000});
+   assert.equal(await boton('semillero_activo','1').getAttribute('aria-pressed'),'true','sigue como estaba');
+   // sin red: tampoco
+   modo.regla='cae';await boton('semillero_activo','0').click();
+   await page.waitForFunction(()=>/el Sheet no contestó/.test(document.querySelector('#ajReglasAviso').textContent),null,{timeout:15000});
+   assert.equal(await boton('semillero_activo','1').getAttribute('aria-pressed'),'true');
+   assert.ok(writes.every(w=>w.accion==='regla'),'Ajustes sólo escribe reglas');
+   const caja=await page.locator('#ajReglas').boundingBox();assert.ok(caja.x>=0&&caja.x+caja.width<=width+1,'sin desbordar la pantalla');
+  }
+  assert.deepEqual(errors,[]);console.log(JSON.stringify({width,recorrido:'ajustes',rol,errors:0,reglas:writes.length}));
+  await context.close();
  }}finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

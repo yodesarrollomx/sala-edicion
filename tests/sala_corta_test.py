@@ -61,6 +61,37 @@ class SemilleroEnPausaTests(unittest.TestCase):
                 self.assertEqual([c.args[0] for c in post.call_args_list], ['ideas'])
                 self.assertEqual(post.call_args.kwargs['filas'][0]['estado'], 'propuesta')
 
+    def test_por_demanda_solo_siembra_si_el_monton_esta_bajo(self):
+        # 28-nov-2026: 662 ideas, 630 sin usar; el semillero no miraba el montón.
+        lista = {'paquete': {'id': 'x'}}
+        publicada = {'paquete': {'id': 'y'}, 'estado': 'publicada'}
+        monton = {'A': lista, 'B': lista, 'C': publicada, 'D': {'estado': 'en camino'}, 'cambio:a': {'v': 1}}
+        self.assertEqual(arranque.listas_en_el_monton(monton), 2)
+        leer = lambda: monton
+        self.assertEqual(arranque.monton_suficiente({}, leer), (False, ''))
+        self.assertEqual(arranque.monton_suficiente({'semillero_minimo_monton': '0'}, leer), (False, ''))
+        self.assertEqual(arranque.monton_suficiente({'semillero_minimo_monton': 'muchas'}, leer), (False, ''))
+        self.assertTrue(arranque.monton_suficiente({'semillero_minimo_monton': '2'}, leer)[0])
+        sobra, motivo = arranque.monton_suficiente({'semillero_minimo_monton': '3'}, leer)
+        self.assertFalse(sobra)
+        self.assertIn('menos de 3', motivo)
+
+        def caido():
+            raise RuntimeError('el Sheet no contestó')
+        sobra, motivo = arranque.monton_suficiente({'semillero_minimo_monton': '3'}, caido)
+        self.assertTrue(sobra)                                  # «no contestó» nunca es «no hay nada»
+        self.assertIn('a ciegas', motivo)
+
+    def test_con_el_monton_lleno_el_semillero_no_lee_ni_escribe(self):
+        prohibido = AssertionError('con el montón lleno no se piensa ni se escribe')
+        with patch.object(arranque, 'monton_suficiente', return_value=(True, 'el montón tiene 9 piezas listas')), \
+                patch.object(arranque, 'leer_hoja', side_effect=prohibido), \
+                patch.object(arranque, 'pensar', side_effect=prohibido), \
+                patch.object(arranque.sala, 'post', side_effect=prohibido), \
+                patch.object(arranque.sala, 'avisar') as avisar:
+            self.assertEqual(arranque.semillero(False, {'semillero_minimo_monton': '8'}, []), 0)
+        self.assertIn('por demanda', avisar.call_args[0][0])
+
     def test_el_arranque_de_ideas_elegidas_no_depende_de_la_pausa(self):
         # La pausa calla al generador; las ideas ya elegidas siguen arrancando.
         self.assertTrue(arranque.semillero_en_pausa({'semillero_activo': '0'}))

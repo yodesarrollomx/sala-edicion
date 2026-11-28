@@ -1,15 +1,19 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "Pedir cambio sin vaciar el montón: el 12-nov-2026 trece de 24 piezas listas salieron del montón por una orden de cambio. Nueva REGLA cambio_en_monton, que lee sólo la pantalla (sala-salida.js): «fuera» (o vacía) deja todo como estaba; «espera» deja la pieza en el montón con su aviso y sin poder anotarse como publicada hasta que llegue la versión nueva; «publicable» la deja en el montón y permite publicarla con la versión ya aprobada (excepción a la INVIOLABLE 10 que decide Dirección al poner ese valor). Ajustes agrupa las reglas por parte de la línea y enseña las tres nuevas (cambio_en_monton, consejo_tope_vueltas, imagen_recibo_caduca_horas). La nube, el Apps Script y las órdenes de cambio no cambian.",
+  "summary": "Ajustes con un toque: Dirección pidió el 28-nov-2026 que la misma Sala permita cambiar su comportamiento, dividido por partes y sin tocar código ni la hoja. Ajustes enseña cada regla en llano con su control (elegir una opción o subir y bajar un número) y manda accion «regla»; el Apps Script acepta de un editor sólo los ajustes de la lista cerrada AJUSTES_EDITOR_ (semillero_activo, semillero_minimo_monton, consejo_activo, consejo_tope_vueltas, consejo_nube_cartas, imagen_recibo_caduca_horas, cambio_en_monton, salida_activa, salida_piezas_por_sesion), con valores acotados, y lo anota en la bitácora con el nombre del editor. Nada que gaste dinero o cambie motores entra en la lista; el agente sigue editando cualquier regla. Semillero por demanda: con semillero_minimo_monton = N la nube sólo propone ideas si el montón tiene menos de N piezas listas; si no puede leer el montón, no siembra a ciegas.",
   "components": [
-    "SYS-SALA"
+    "SYS-SALA",
+    "GAS-SALA",
+    "SVC-SALA-PRODUCTOR"
   ],
   "tests": [
-    "node --test tests/sala-salida.test.cjs (una prueba nueva: la regla sólo acepta sus tres modos)",
-    "node tests/salida.browser.cjs (recorrido nuevo «cambio-en-monton» con espera y publicable; los recorridos anteriores no cambian)",
+    "node --test tests/ajustes-gas.test.cjs (un editor cambia un ajuste de la lista; fuera de lista o de rango no se escribe nada; lector y consejo no editan; el agente sigue igual)",
+    "node tests/salida.browser.cjs (recorrido nuevo «ajustes»: editor y lector)",
+    "python3 -m unittest tests/sala_corta_test.py (semillero por demanda)",
+    "python3 -m unittest discover -s tests -p '*_test.py'",
     "python3 nube/verificar.py",
     "verificar-impacto contra el atlas fijado."
   ],
-  "rollback": "Sin tocar código: borrar la REGLA cambio_en_monton o ponerla en «fuera». O revertir el merge."
+  "rollback": "Revertir el merge y publicar la versión anterior del Apps Script: los editores vuelven a leer los ajustes sin poder cambiarlos. Sin tocar código, semillero_minimo_monton en 0 quita la condición del semillero."
 }

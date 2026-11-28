@@ -45,6 +45,12 @@ llave pasa por un modelo. Toda aprobación de una lámina con tomas lleva `[toma
 eso `sala_produccion.resolver_tira` la rechaza y se cae el montador. Las tiras nuevas no están en
 `main`: viajan en el snapshot y se leen de Pages.
 
+**Ajustes con un toque · 28-nov-2026:** los editores cambian el comportamiento de la línea desde la
+puerta Ajustes, sin hoja ni código (`docs/SALA-CORTA-20261109.md`, al final). El backend sólo acepta de un
+editor la lista cerrada `AJUSTES_EDITOR_` de `gas/Code.gs`. Reglas nuevas de ese día:
+`imagen_recibo_caduca_horas`, `consejo_tope_vueltas`, `cambio_en_monton`, `semillero_minimo_monton`.
+Un comportamiento nuevo que Dirección pueda querer encender o apagar nace como REGLA y con su renglón ahí.
+
 ## Qué es esto
 
 El portal diario de producción de contenido de **Yo Desarrollo**. Cada mañana llega un correo con la

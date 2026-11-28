@@ -612,6 +612,15 @@ p.fechas{font-size:12.5px;color:var(--guia)} button.liga{background:none;border:
 .maq b i{width:9px;height:9px;border-radius:50%;background:var(--linea2)}
 .maq.bien b i{background:var(--si)} .maq.duda b i{background:var(--oro)} .maq.mal b i{background:var(--no)}
 .maq small{color:var(--gris);display:block;margin-top:2px}
+.aj-grupo{margin:16px 0 6px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--guia)}
+.aj-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}
+.aj-ctl button{min-height:44px;min-width:44px;padding:8px 14px;border:1px solid var(--linea2);border-radius:10px;background:var(--fondo);color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.aj-ctl button[aria-pressed="true"]{background:var(--si);border-color:var(--si);color:#fff;font-weight:600;opacity:1;cursor:default}
+.aj-ctl button:disabled:not([aria-pressed="true"]){opacity:.45;cursor:default}
+.aj-paso{font-size:20px!important;line-height:1}
+.aj-num{min-width:92px;text-align:center;font-size:14px}
+.aj-aviso{min-height:1.2em;margin:6px 0;font-size:13.5px;color:var(--guia)}
+.aj-nota{font-size:13px;color:var(--gris);margin:0 0 6px}
 .falta{border-left:3px solid var(--oro);padding:8px 12px;background:var(--oro-suave);border-radius:10px;font-size:13.5px;margin-bottom:8px}
 .version{text-align:center;color:var(--guia);font-size:12px;margin-top:6px}
 
@@ -828,7 +837,7 @@ const LLAVES=()=>[...new Set([localStorage.getItem('pyod_clave_v1'),localStorage
 const ROL=()=>localStorage.getItem('sala_rol')||'lector';   // 8-sep (auditoría): antes 'editor' por defecto — quien abría la liga pública SIN haber entrado nunca, ya podía decidir en pantalla
 /* ?vista=editor sirve SOLO para documentar con capturas: pinta la mesa como la ve un
    editor sin dar permiso de nada — el Sheet sigue rechazando a quien no puede decidir. */
-const SELLO_SALA='047f087be8';   // 8-sep: sello de versión; la Sala avisa si el servidor ya tiene una más nueva
+const SELLO_SALA='6e23506fd2';   // 8-sep: sello de versión; la Sala avisa si el servidor ya tiene una más nueva
 const VISTA_DOC=new URLSearchParams(location.search).get('vista')==='editor';
 // 8-sep (auditoría): DECIDE() ya no se fía solo del rol guardado en este aparato — una liga vieja con
 // `#rol=editor` lo deja escrito en localStorage para siempre. Sin ENTRADO() (sin ninguna clave guardada
@@ -2247,7 +2256,7 @@ function pintarAjustes(){
       <div id="ajRecados"></div></div>
     <div class="bloque-aj"><h4>Automáticos</h4><p>Lo que corre solo mientras nadie mira.</p><button class="secund" id="ajMaq">Ver qué está corriendo</button><div id="ajMaqLista"></div></div>`:''}
     ${ENTRADO()?`<div class="bloque-aj"><h4>Cómo está puesta la Sala</h4>
-      <p>Los interruptores de la línea. Se cambian en tu hoja de Google «Sala de Edición · YOD», sin tocar código.</p>
+      <p>Los ajustes de la línea, por partes. Toca un botón para cambiar uno; queda guardado al momento. Los que no traen botón se cambian en tu hoja de Google «Sala de Edición · YOD».</p>
       <div id="ajReglas" aria-live="polite"><p style="color:var(--guia);font-size:13px">Leyendo…</p></div></div>`:''}
     <div class="bloque-aj"><h4>Revisión diaria</h4><p>Estado confirmado de la producción y sus rutinas.</p><button class="secund" id="ajRevision">Ver revisión</button><div id="ajRevisionLista" aria-live="polite"></div></div>
     <div class="bloque-aj"><h4>Revisar la conexión</h4>
@@ -2266,37 +2275,71 @@ function pintarAjustes(){
   pintarReglasSala();
 }
 /* 9-nov (Sala corta): Dirección pidió poder «cambiar cosas sin alterar el código… sin Claude ni GPT».
-   Todo lo que se puede cambiar vive en pestañas de su Sheet; aquí se lee cómo está y dónde se cambia. */
+   28-nov: «que la misma Sala nos permita muchos ajustes, que lo divida por cosas… que todo lo podamos modificar».
+   Cada ajuste dice en llano qué hace hoy. Los que traen control se cambian aquí mismo, con un toque: mandan
+   `accion: regla` y el backend sólo acepta de un editor los de su lista cerrada (AJUSTES_EDITOR_ en gas/Code.gs),
+   con valores acotados. Los que no traen control dicen en qué pestaña de la hoja se cambian. */
+let _ajAviso='';
+async function guardarAjuste(k,valor){
+  const c=$('#ajReglas'); if(!c||!DECIDE()) return;
+  c.querySelectorAll('[data-aj]').forEach(b=>b.disabled=true);
+  const dice=$('#ajReglasAviso'); if(dice) dice.textContent='Guardando…';
+  try{
+    const r=await fetch(GAS(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({accion:'regla',clave:CLAVE(),set:{[k]:String(valor)}})}), j=await leerJSON(r);
+    if(r.ok&&j&&j.ok){ REGLAS_SALA={...(REGLAS_SALA||{}),[k]:String(valor)}; _tReglas=Date.now(); _ajAviso='Guardado. El cambio ya vale para la Sala; la producción lo toma en su siguiente vuelta.' }
+    else _ajAviso=/solo el agente/.test(String(j&&j.error||''))?'Este ajuste todavía no se puede cambiar desde aquí. No se cambió nada.':'No se guardó ('+String(j&&j.error||'el Sheet no contestó').slice(0,120)+'). No se cambió nada.';
+  }catch(e){ _ajAviso='No se guardó: el Sheet no contestó. No se cambió nada; inténtalo otra vez.' }
+  await pintarReglasSala();
+  if(typeof SalaSalida!=='undefined'&&SalaSalida.pintar) SalaSalida.pintar();
+}
 async function pintarReglasSala(){
   const c=$('#ajReglas'); if(!c) return;
   await traerReglasSala();
-  const R=REGLAS_SALA; if(!R){ c.innerHTML='<p style="color:var(--guia);font-size:13px">No pude leer las reglas ahora. Vuelve a abrir Ajustes en un momento.</p>'; return }
+  const R=REGLAS_SALA; if(!R){ c.innerHTML='<p style="color:var(--guia);font-size:13px">No pude leer los ajustes ahora. Vuelve a abrir Ajustes en un momento.</p>'; return }
   const v=k=>String(R[k]==null?'':R[k]).trim(), apagado=x=>['0','no','false','pausa'].includes(x.toLowerCase());
+  const num=(k,def)=>{ const n=parseInt(v(k),10); return v(k)===''||isNaN(n)?def:n };
   const etapas=v('nube_ejecuta_etapas').split(',').map(x=>x.trim());
-  const cambio=typeof SalaSalida!=='undefined'&&SalaSalida.modoCambio?SalaSalida.modoCambio(v('cambio_en_monton')):'fuera', vueltas=v('consejo_tope_vueltas')===''?2:+v('consejo_tope_vueltas'), caduca=v('imagen_recibo_caduca_horas')===''?6:+v('imagen_recibo_caduca_horas');
-  /* 28-nov: «que lo divida por cosas»: cada grupo es una parte de la línea, con lo que hace hoy y dónde se cambia. */
+  const cambio=typeof SalaSalida!=='undefined'&&SalaSalida.modoCambio?SalaSalida.modoCambio(v('cambio_en_monton')):'fuera';
+  const ideas=!apagado(v('semillero_activo')||'1'), minimo=num('semillero_minimo_monton',0), consejo=v('consejo_activo')==='1', vueltas=num('consejo_tope_vueltas',2), cartas=num('consejo_nube_cartas',5),
+    caduca=num('imagen_recibo_caduca_horas',6), salida=!apagado(v('salida_activa')||'1'), textos=num('salida_piezas_por_sesion',3);
+  /* controles: elegir entre opciones, o subir y bajar un número dentro de su rango (el mismo que acepta el backend) */
+  const elegir=(k,actual,opciones)=>({k,actual:String(actual),opciones});
+  const contar=(k,actual,min,max,unidad)=>({k,actual,min,max,unidad});
+  const siNo=(k,encendido,si='Encendido',no='Apagado')=>elegir(k,encendido?'1':'0',[['1',si],['0',no]]);
   const grupos=[
     ['Qué se produce',[
-    ['Ideas nuevas',apagado(v('semillero_activo')||'1')?'En pausa: no se proponen ideas nuevas; las que ya elegiste siguen su camino.':'Encendidas: la Sala propone ideas nuevas.','REGLAS · semillero_activo (1 enciende, 0 pausa)'],
-    ['Video',(etapas.includes('escena')&&etapas.includes('corte'))?'Encendido: la nube produce escenas y cortes.':'En pausa: primero carruseles. Lo que nació para video sale como carrusel.','REGLAS · nube_ejecuta_etapas (agrega voz,escena,corte para encenderlo)'],
-    ['Historias de 15 segundos',+v('omni_flash_tope_dia')>0?`Encendidas: hasta ${esc(v('omni_flash_tope_dia'))} al día.`:'Apagadas: cuesta alrededor de un dólar cada una; tú decides cuándo.','REGLAS · omni_flash_tope_dia (0 apaga)'],
-      ['Imágenes que no llegan',caduca>0?`Si una imagen pedida no llega en ${esc(String(caduca))} horas, se vuelve a pedir.`:'Apagado: una imagen pedida que no llega se queda esperando.','REGLAS · imagen_recibo_caduca_horas (horas; 0 apaga)'],
+      ['Ideas nuevas',ideas?'Encendidas: la Sala propone ideas nuevas.':'En pausa: no se proponen ideas nuevas; las que ya elegiste siguen su camino.',siNo('semillero_activo',ideas,'Encendidas','En pausa')],
+      ['Ideas sólo cuando hagan falta',minimo>0?`Sólo se proponen ideas si tu montón tiene menos de ${minimo} ${minimo===1?'pieza lista':'piezas listas'}.`:'Sin condición: se proponen ideas aunque el montón esté lleno.',contar('semillero_minimo_monton',minimo,0,30,'piezas')],
+      ['Imágenes que no llegan',caduca>0?`Si una imagen pedida no llega en ${caduca} ${caduca===1?'hora':'horas'}, se vuelve a pedir.`:'Apagado: una imagen pedida que no llega se queda esperando.',contar('imagen_recibo_caduca_horas',caduca,0,72,'horas')],
+      ['Video',(etapas.includes('escena')&&etapas.includes('corte'))?'Encendido: la nube produce escenas y cortes.':'En pausa: primero carruseles. Lo que nació para video sale como carrusel.','REGLAS · nube_ejecuta_etapas (agrega voz,escena,corte para encenderlo)'],
+      ['Historias de 15 segundos',+v('omni_flash_tope_dia')>0?`Encendidas: hasta ${esc(v('omni_flash_tope_dia'))} al día.`:'Apagadas: cuesta alrededor de un dólar cada una; tú decides cuándo.','REGLAS · omni_flash_tope_dia (0 apaga)'],
     ]],
     ['El consejo',[
-    ['Consejo (Roast Room)',v('consejo_activo')!=='1'?'Apagado: sólo deciden Alejandro y Sayri.':v('consejo_motores').includes('claude')?'En la nube: juzga las cartas antes de que lleguen a tu mesa. Tu marca siempre manda.':'En reserva: todavía no juzga en la nube.','REGLAS · consejo_activo y consejo_motores'],
-      ['Vueltas del consejo',vueltas>0?`Después de ${esc(String(vueltas))} ${vueltas===1?'vuelta':'vueltas'} rehaciendo una imagen, el consejo se hace a un lado y la decides tú.`:'Sin tope: el consejo juzga cada versión nueva.','REGLAS · consejo_tope_vueltas (número de vueltas; 0 quita el tope)'],
+      ['Consejo (Roast Room)',!consejo?'Apagado: sólo deciden Alejandro y Sayri.':v('consejo_motores').includes('claude')?'Encendido: juzga las cartas antes de que lleguen a tu mesa. Tu marca siempre manda.':'En reserva: todavía no juzga en la nube.',siNo('consejo_activo',consejo)],
+      ['Vueltas del consejo',vueltas>0?`Después de ${vueltas} ${vueltas===1?'vuelta':'vueltas'} rehaciendo una imagen, el consejo se hace a un lado y la decides tú.`:'Sin tope: el consejo juzga cada versión nueva, sin límite.',contar('consejo_tope_vueltas',vueltas,0,5,'vueltas')],
+      ['Cartas por sesión',`El consejo juzga hasta ${cartas} ${cartas===1?'carta':'cartas'} cada vez que sesiona.`,contar('consejo_nube_cartas',cartas,1,20,'cartas')],
     ]],
     ['Tu montón y la salida',[
-    ['Paquetes para publicar',apagado(v('salida_activa')||'1')?'En pausa.':`Encendidos: hasta ${esc(v('salida_piezas_por_sesion')||'3')} piezas por sesión del consejo.`,'REGLAS · salida_activa y salida_piezas_por_sesion'],
-    ['Piezas guardadas',v('salida_excluir')?`No salen hasta que tú lo digas: ${esc(v('salida_excluir').split(',').map(x=>x.trim()).filter(Boolean).join(', '))}.`:'Ninguna: todo lo aprobado puede salir.','REGLAS · salida_excluir (quita el nombre para dejarla salir)'],
-      ['Pedir cambio a una pieza lista',cambio==='espera'?'Se queda en tu montón con su aviso y no se publica hasta que llegue la versión nueva.':cambio==='publicable'?'Se queda en tu montón y la puedes publicar con la versión anterior.':'Sale de tu montón y vuelve cuando apruebes la versión nueva.','REGLAS · cambio_en_monton (fuera, espera o publicable)'],
+      ['Paquetes para publicar',salida?'Encendidos: cada pieza aprobada recibe su texto y su carpeta en Drive.':'En pausa: no se arman paquetes nuevos.',siNo('salida_activa',salida,'Encendidos','En pausa')],
+      ['Textos por sesión',`El consejo escribe el texto de hasta ${textos} ${textos===1?'pieza':'piezas'} cada vez que sesiona.`,contar('salida_piezas_por_sesion',textos,1,10,'piezas')],
+      ['Pedir cambio a una pieza lista',cambio==='espera'?'Se queda en tu montón con su aviso y no se publica hasta que llegue la versión nueva.':cambio==='publicable'?'Se queda en tu montón y la puedes publicar con la versión anterior.':'Sale de tu montón y vuelve cuando apruebes la versión nueva.',elegir('cambio_en_monton',cambio,[['espera','Se queda, en espera'],['publicable','Se queda y se publica'],['fuera','Sale del montón']])],
+      ['Piezas guardadas',v('salida_excluir')?`No salen hasta que tú lo digas: ${esc(v('salida_excluir').split(',').map(x=>x.trim()).filter(Boolean).join(', '))}.`:'Ninguna: todo lo aprobado puede salir.','REGLAS · salida_excluir (quita el nombre para dejarla salir)'],
     ]],
     ['Textos y candados',[
-    ['Cómo se escribe el texto','El consejo sigue una receta. Si quieres otro tono, cámbiala.','PROMPTS · fila «_copy», columna prompt_base'],
-    ['Tus candados','Lo que nunca se pasa (ciudades, cifras, la pareja, el nombre del Plan…).','CANDADOS · una fila por candado; activo 0 lo apaga'],
+      ['Cómo se escribe el texto','El consejo sigue una receta. Si quieres otro tono, cámbiala.','PROMPTS · fila «_copy», columna prompt_base'],
+      ['Tus candados','Lo que nunca se pasa (ciudades, cifras, la pareja, el nombre del Plan…).','CANDADOS · una fila por candado; activo 0 lo apaga'],
     ]],
   ];
-  c.innerHTML=grupos.map(([titulo,filas])=>`<h4 style="margin:14px 0 6px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--guia)">${esc(titulo)}</h4>`+filas.map(([n,como,donde])=>`<div class="maq bien"><b><i></i>${esc(n)}</b><small>${como}</small><small>Se cambia en: ${esc(donde)}</small></div>`).join('')).join('');
+  const puede=DECIDE(), no=puede?'':' disabled';
+  const control=(nombre,x)=>{
+    if(typeof x==='string') return `<small>Se cambia en la hoja: ${esc(x)}</small>`;
+    if(x.opciones) return `<div class="aj-ctl" role="group" aria-label="${esc(nombre)}">${x.opciones.map(([val,etq])=>`<button type="button" class="aj-op" data-aj="${esc(x.k)}" data-val="${esc(val)}" aria-pressed="${x.actual===val}"${x.actual===val?' disabled':no}>${esc(etq)}</button>`).join('')}</div>`;
+    return `<div class="aj-ctl" role="group" aria-label="${esc(nombre)}"><button type="button" class="aj-paso" data-aj="${esc(x.k)}" data-val="${x.actual-1}" aria-label="Menos ${esc(x.unidad)}"${x.actual>x.min?no:' disabled'}>−</button><span class="aj-num"><b>${x.actual}</b> ${esc(x.unidad)}</span><button type="button" class="aj-paso" data-aj="${esc(x.k)}" data-val="${x.actual+1}" aria-label="Más ${esc(x.unidad)}"${x.actual<x.max?no:' disabled'}>+</button></div>`;
+  };
+  c.innerHTML=`<p class="aj-aviso" id="ajReglasAviso" role="status" aria-live="polite">${esc(_ajAviso)}</p>${puede?'':'<p class="aj-nota">Sólo Alejandro y Sayri cambian ajustes; aquí los puedes leer.</p>'}`+
+    grupos.map(([titulo,filas])=>`<h4 class="aj-grupo">${esc(titulo)}</h4>`+filas.map(([n,como,x])=>`<div class="maq bien"><b><i></i>${esc(n)}</b><small>${como}</small>${control(n,x)}</div>`).join('')).join('');
+  _ajAviso='';
+  c.querySelectorAll('[data-aj]').forEach(b=>b.onclick=()=>guardarAjuste(b.dataset.aj,b.dataset.val));
 }
 
 async function pintarRevisionDiaria(){
