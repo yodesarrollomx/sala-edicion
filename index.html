@@ -828,7 +828,7 @@ const LLAVES=()=>[...new Set([localStorage.getItem('pyod_clave_v1'),localStorage
 const ROL=()=>localStorage.getItem('sala_rol')||'lector';   // 8-sep (auditoría): antes 'editor' por defecto — quien abría la liga pública SIN haber entrado nunca, ya podía decidir en pantalla
 /* ?vista=editor sirve SOLO para documentar con capturas: pinta la mesa como la ve un
    editor sin dar permiso de nada — el Sheet sigue rechazando a quien no puede decidir. */
-const SELLO_SALA='a0c43ceb32';   // 8-sep: sello de versión; la Sala avisa si el servidor ya tiene una más nueva
+const SELLO_SALA='047f087be8';   // 8-sep: sello de versión; la Sala avisa si el servidor ya tiene una más nueva
 const VISTA_DOC=new URLSearchParams(location.search).get('vista')==='editor';
 // 8-sep (auditoría): DECIDE() ya no se fía solo del rol guardado en este aparato — una liga vieja con
 // `#rol=editor` lo deja escrito en localStorage para siempre. Sin ENTRADO() (sin ninguna clave guardada
@@ -2273,17 +2273,30 @@ async function pintarReglasSala(){
   const R=REGLAS_SALA; if(!R){ c.innerHTML='<p style="color:var(--guia);font-size:13px">No pude leer las reglas ahora. Vuelve a abrir Ajustes en un momento.</p>'; return }
   const v=k=>String(R[k]==null?'':R[k]).trim(), apagado=x=>['0','no','false','pausa'].includes(x.toLowerCase());
   const etapas=v('nube_ejecuta_etapas').split(',').map(x=>x.trim());
-  const filas=[
+  const cambio=typeof SalaSalida!=='undefined'&&SalaSalida.modoCambio?SalaSalida.modoCambio(v('cambio_en_monton')):'fuera', vueltas=v('consejo_tope_vueltas')===''?2:+v('consejo_tope_vueltas'), caduca=v('imagen_recibo_caduca_horas')===''?6:+v('imagen_recibo_caduca_horas');
+  /* 28-nov: «que lo divida por cosas»: cada grupo es una parte de la línea, con lo que hace hoy y dónde se cambia. */
+  const grupos=[
+    ['Qué se produce',[
     ['Ideas nuevas',apagado(v('semillero_activo')||'1')?'En pausa: no se proponen ideas nuevas; las que ya elegiste siguen su camino.':'Encendidas: la Sala propone ideas nuevas.','REGLAS · semillero_activo (1 enciende, 0 pausa)'],
     ['Video',(etapas.includes('escena')&&etapas.includes('corte'))?'Encendido: la nube produce escenas y cortes.':'En pausa: primero carruseles. Lo que nació para video sale como carrusel.','REGLAS · nube_ejecuta_etapas (agrega voz,escena,corte para encenderlo)'],
     ['Historias de 15 segundos',+v('omni_flash_tope_dia')>0?`Encendidas: hasta ${esc(v('omni_flash_tope_dia'))} al día.`:'Apagadas: cuesta alrededor de un dólar cada una; tú decides cuándo.','REGLAS · omni_flash_tope_dia (0 apaga)'],
+      ['Imágenes que no llegan',caduca>0?`Si una imagen pedida no llega en ${esc(String(caduca))} horas, se vuelve a pedir.`:'Apagado: una imagen pedida que no llega se queda esperando.','REGLAS · imagen_recibo_caduca_horas (horas; 0 apaga)'],
+    ]],
+    ['El consejo',[
     ['Consejo (Roast Room)',v('consejo_activo')!=='1'?'Apagado: sólo deciden Alejandro y Sayri.':v('consejo_motores').includes('claude')?'En la nube: juzga las cartas antes de que lleguen a tu mesa. Tu marca siempre manda.':'En reserva: todavía no juzga en la nube.','REGLAS · consejo_activo y consejo_motores'],
+      ['Vueltas del consejo',vueltas>0?`Después de ${esc(String(vueltas))} ${vueltas===1?'vuelta':'vueltas'} rehaciendo una imagen, el consejo se hace a un lado y la decides tú.`:'Sin tope: el consejo juzga cada versión nueva.','REGLAS · consejo_tope_vueltas (número de vueltas; 0 quita el tope)'],
+    ]],
+    ['Tu montón y la salida',[
     ['Paquetes para publicar',apagado(v('salida_activa')||'1')?'En pausa.':`Encendidos: hasta ${esc(v('salida_piezas_por_sesion')||'3')} piezas por sesión del consejo.`,'REGLAS · salida_activa y salida_piezas_por_sesion'],
     ['Piezas guardadas',v('salida_excluir')?`No salen hasta que tú lo digas: ${esc(v('salida_excluir').split(',').map(x=>x.trim()).filter(Boolean).join(', '))}.`:'Ninguna: todo lo aprobado puede salir.','REGLAS · salida_excluir (quita el nombre para dejarla salir)'],
+      ['Pedir cambio a una pieza lista',cambio==='espera'?'Se queda en tu montón con su aviso y no se publica hasta que llegue la versión nueva.':cambio==='publicable'?'Se queda en tu montón y la puedes publicar con la versión anterior.':'Sale de tu montón y vuelve cuando apruebes la versión nueva.','REGLAS · cambio_en_monton (fuera, espera o publicable)'],
+    ]],
+    ['Textos y candados',[
     ['Cómo se escribe el texto','El consejo sigue una receta. Si quieres otro tono, cámbiala.','PROMPTS · fila «_copy», columna prompt_base'],
     ['Tus candados','Lo que nunca se pasa (ciudades, cifras, la pareja, el nombre del Plan…).','CANDADOS · una fila por candado; activo 0 lo apaga'],
+    ]],
   ];
-  c.innerHTML=filas.map(([n,como,donde])=>`<div class="maq bien"><b><i></i>${esc(n)}</b><small>${como}</small><small>Se cambia en: ${esc(donde)}</small></div>`).join('');
+  c.innerHTML=grupos.map(([titulo,filas])=>`<h4 style="margin:14px 0 6px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--guia)">${esc(titulo)}</h4>`+filas.map(([n,como,donde])=>`<div class="maq bien"><b><i></i>${esc(n)}</b><small>${como}</small><small>Se cambia en: ${esc(donde)}</small></div>`).join('')).join('');
 }
 
 async function pintarRevisionDiaria(){
