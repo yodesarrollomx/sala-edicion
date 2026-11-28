@@ -5,6 +5,7 @@
   "components": [
     "SYS-SALA",
     "SVC-SALA-PRODUCTOR",
+    "GAS-SALA",
     "EXT-MOTORES-MEDIA",
     "EXT-ACTIONS"
   ],
