@@ -193,16 +193,15 @@ class Escalera(unittest.TestCase):
 
 
 class EscaleraVideo(unittest.TestCase):
-    def test_el_carrusel_sube_a_reel_solo_con_el_video_encendido(self):
+    def test_el_carrusel_no_sube_por_el_arranque_su_video_lo_abre_el_productor(self):
+        """El tercer peldaño anima las MISMAS imágenes aprobadas (sala_productor.sube_a_video):
+        el arranque ya no inventa un reel con guion e imágenes nuevas."""
         import sala_arranque as a
         tiras = [{'pieza': 'Mesa vacía · carrusel', 'pieza_slug': 'mesa-vacia-carrusel', 'formato': 'Carrusel',
                   'guion': [{'dice': 'Tu terreno habla'}]}]
         exp = {'Mesa vacía · carrusel': {'paquete': {}}}
         self.assertEqual(a.peldanos(tiras, exp, [], set(), 'h'), [])
-        out = a.peldanos(tiras, exp, [], set(), 'h', video=True)
-        self.assertEqual([(o['id'], o['formato'], o['titulo']) for o in out],
-                         [('mesa-vacia-reel', 'Reel', 'Mesa vacía · reel')])
-        self.assertEqual(a.peldanos(tiras, exp, out, set(), 'h', video=True), [])
+        self.assertFalse(hasattr(a, 'SUBE_VIDEO'))
 
 
 class EscaleraVeto(unittest.TestCase):

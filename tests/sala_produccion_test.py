@@ -171,6 +171,63 @@ class PlanningTests(unittest.TestCase):
         self.assertEqual({j["etapa"] for j in jobs}, {"escena", "voz", "corte"})
 
 
+class EscaleraVideoTests(unittest.TestCase):
+    """28-nov-2026 · tercer peldaño: el carrusel aprobado y empacado se anima con sus mismas imágenes."""
+    ON = {'escalera_activa': '1', 'nube_ejecuta_etapas': 'voz,escena,corte,prospecto'}
+
+    def plan(self, t, rules, paquetes, queue=None, subidas=None):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "laminas").mkdir()
+            (root / "laminas" / "b.png").write_bytes(b"imagen-B-sintetica")
+            with patch.object(planner, "tira_de", return_value=t), patch.object(planner, "RAIZ", root):
+                return planner.planear(day([card()], {P: yes()}), queue or [], rules, {},
+                                       paquetes=paquetes, subidas=subidas)
+
+    def test_carrusel_empacado_abre_escena_voz_y_corte_de_sus_mismas_imagenes(self):
+        subidas = set()
+        jobs, log = self.plan(tira("Carrusel", count=1), self.ON, {"Pieza sintética"}, subidas=subidas)
+        self.assertEqual({j["etapa"] for j in jobs}, {"escena", "voz", "corte"})
+        self.assertEqual({j["evidencia"].get("src") for j in jobs if j["etapa"] != "corte"}, {"laminas/b.png"})
+        self.assertEqual(subidas, {"pieza"})
+        self.assertTrue(any("sube a video con sus mismas imágenes" in l for l in log))
+
+    def test_no_sube_sin_paquete_con_la_escalera_apagada_con_el_video_en_pausa_ni_con_guion_heredado(self):
+        self.assertEqual(self.plan(tira("Carrusel", count=1), self.ON, set())[0], [])
+        self.assertEqual(self.plan(tira("Carrusel", count=1), {}, {"Pieza sintética"})[0], [])
+        pausa = dict(self.ON, nube_ejecuta_etapas='prospecto')
+        self.assertEqual(self.plan(tira("Carrusel", count=1), pausa, {"Pieza sintética"})[0], [])
+        apagada = dict(self.ON, escalera_activa='0')
+        self.assertEqual(self.plan(tira("Carrusel", count=1), apagada, {"Pieza sintética"})[0], [])
+        heredado = tira("Carrusel", count=1)
+        heredado["guion"] = "Guion de voz heredado"
+        self.assertEqual(self.plan(heredado, self.ON, {"Pieza sintética"})[0], [])
+
+    def test_sin_lectura_del_monton_nada_sube_a_ciegas(self):
+        def roto():
+            raise OSError("sin red")
+        with patch.object(planner, "paquetes_del_monton", side_effect=roto):
+            jobs, log = self.plan(tira("Carrusel", count=1), self.ON, None)
+        self.assertEqual(jobs, [])
+        self.assertTrue(any("a ciegas" in l for l in log))
+
+    def test_paquetes_del_monton_solo_cuenta_lo_empacado(self):
+        leer = lambda: {"A": {"paquete": {"carpeta": "x"}}, "B": {}, "C": {"paquete": None}, "D": "roto"}
+        self.assertEqual(planner.paquetes_del_monton(leer), {"A"})
+
+    def test_a_lo_mas_dos_carruseles_a_la_vez_y_lo_empezado_termina(self):
+        job = lambda pieza, etapa="escena", estado="pendiente": {"id": "%s:%s:1:aaaa" % (pieza, etapa), "pieza": pieza,
+                                                               "etapa": etapa, "estado": estado}
+        nuevos = [job("a"), job("b"), job("c"), job("reel-natural"), job("empezada", "corte")]
+        cola = [job("empezada", "voz", "hecho"), job("otra", "escena", "pendiente")]
+        subidas = {"a", "b", "c", "empezada", "otra"}
+        pasan, espera = planner.limitar_escalera(nuevos, cola, subidas, 2)
+        # «otra» ya ocupa un lugar; entra «a»; «b» y «c» esperan; lo empezado y lo que no es de la escalera pasan.
+        self.assertEqual([j["pieza"] for j in pasan], ["a", "reel-natural", "empezada"])
+        self.assertEqual(espera, ["b", "c"])
+        self.assertEqual(planner.limitar_escalera(nuevos, cola, set(), 2), (nuevos, []))
+
+
 class MesaTests(unittest.TestCase):
     def test_legacy_script_keeps_existing_drafts_without_inventing_continuation(self):
         for legacy in ('datos/guiones/SINTETICA-VIDEO.json', 'Guion de voz heredado'):

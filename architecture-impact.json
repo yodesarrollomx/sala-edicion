@@ -1,11 +1,11 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "El consejo lanza mesa y arranque en UNA corrida en fila (dos corridas se cancelaban entre sí por el candado compartido). La escalera ya no cita texto con ubicación vetada ni deja que un rechazo frene a las demás. Grafo de proceso de la Sala rehecho con el sistema del 28-nov.",
+  "summary": "Escalera, tercer peldaño: el carrusel aprobado y empacado se anima con sus MISMAS imágenes (el productor abre escena, voz y corte; a lo más escalera_video_a_la_vez a la vez). Se quita el peldaño que creaba un reel con guion e imágenes nuevas.",
   "components": [
     "SYS-SALA",
     "SVC-SALA-PRODUCTOR",
-    "EXT-ACTIONS"
+    "EXT-MOTORES-MEDIA"
   ],
   "tests": [
     "python3 -m unittest discover -s tests -p '*_test.py'",

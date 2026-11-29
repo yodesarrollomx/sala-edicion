@@ -162,8 +162,13 @@ Dirección: «todo sigue desde la misma semilla». Antes cada idea nacía con un
 2. **La lámina aprobada sube a carrusel.** Cuando una pieza de una lámina ya tiene su paquete, el
    arranque anota en IDEAS la misma idea como carrusel (`<slug>-carrusel`, estado `elegida`,
    nota «sube por la escalera…») y la arranca: guion de cinco y lámina 1. A lo más 2 por corrida.
-3. **El carrusel aprobado sube a video** (reel de seis escenas, `<slug>-reel`) cuando el video está
-   encendido: REGLAS `nube_ejecuta_etapas` con `escena` y `corte`.
+3. **El carrusel aprobado sube a video con sus mismas imágenes** cuando el video está encendido
+   (REGLAS `nube_ejecuta_etapas` con `escena` y `corte`): el productor abre la escena y la voz de
+   cada lámina ya aprobada y, al final, el corte, que llega a la mesa como carta para revisar. No
+   se escribe otro guion ni se generan imágenes nuevas (`sala_productor.sube_a_video`). Sube el
+   carrusel que ya tiene paquete y guion en lista; a lo más `escalera_video_a_la_vez` (2) carruseles
+   con video sin terminar a la vez: lo empezado termina y lo demás espera su turno. Antes
+   (unas horas del 28-nov) este peldaño creaba una idea `<slug>-reel` con imágenes nuevas; se quitó.
 
 **Reactivación · 28-nov-2026 (Dirección: «reactiva todo»):** `nube_ejecuta_etapas` volvió a
 `voz,escena,corte,prospecto` y el productor y el ejecutor recuperaron su horario en

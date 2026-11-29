@@ -224,10 +224,10 @@ def semillero(simular, reglas, cola):
 # ───────────────────────────── la escalera (28-nov-2026) ─────────────────────────────
 # Dirección: «todo sigue desde la misma semilla». Una idea ya no nace con su formato sorteado:
 # nace como LÁMINA; cuando esa lámina queda aprobada y empacada, la MISMA idea sube a CARRUSEL
-# (cinco láminas, como historieta). El tercer peldaño es el video: con el video encendido (REGLAS
-# `nube_ejecuta_etapas` con escena y corte) el carrusel aprobado sube a reel. `escalera_activa` = 1 la enciende.
+# (cinco láminas, como historieta). El tercer peldaño, el video, NO pasa por aquí: el carrusel
+# aprobado se anima con sus mismas imágenes en el productor (`sala_productor.sube_a_video`), sin
+# guion ni imágenes nuevas. REGLAS `escalera_activa` = 1 la enciende.
 SUBE = {'lámina': 'Carrusel', 'lamina': 'Carrusel'}
-SUBE_VIDEO = {'carrusel': 'Reel'}                     # tercer peldaño: sólo con el video encendido
 ESCALERA_POR_CORRIDA = 2                              # peldaños nuevos por corrida: no vaciar el cupo de imágenes
 
 
@@ -235,7 +235,7 @@ def escalera_activa(reglas):
     return str((reglas or {}).get('escalera_activa', '0')).strip().lower() in ('1', 'si', 'sí', 'true')
 
 
-def peldanos(tiras, expedientes, ideas, con_tira, hoy, tope=ESCALERA_POR_CORRIDA, video=False, vetado=None):
+def peldanos(tiras, expedientes, ideas, con_tira, hoy, tope=ESCALERA_POR_CORRIDA, vetado=None):
     """Las ideas que suben un peldaño: filas listas para IDEAS. No escribe ni llama a nadie.
 
     Sube la pieza cuyo formato tiene peldaño siguiente y que ya tiene paquete (todas sus láminas
@@ -248,8 +248,7 @@ def peldanos(tiras, expedientes, ideas, con_tira, hoy, tope=ESCALERA_POR_CORRIDA
     for t in tiras or []:
         if not isinstance(t, dict):
             continue
-        fmt = str(t.get('formato') or '').strip().lower()
-        destino = SUBE.get(fmt) or (SUBE_VIDEO.get(fmt) if video else None)
+        destino = SUBE.get(str(t.get('formato') or '').strip().lower())
         nombre = str(t.get('pieza') or '').strip()
         s = slug(t.get('pieza_slug') or nombre)
         if not destino or not nombre or s in vistos:
@@ -259,8 +258,7 @@ def peldanos(tiras, expedientes, ideas, con_tira, hoy, tope=ESCALERA_POR_CORRIDA
         if not (isinstance(exp, dict) and isinstance(exp.get('paquete'), dict)):
             continue
         sufijo = '-' + slug(destino)
-        base = s[:-len('-carrusel')] if s.endswith('-carrusel') else s     # misma semilla, no «-carrusel-reel»
-        nuevo = base[:40 - len(sufijo)].strip('-') + sufijo
+        nuevo = s[:40 - len(sufijo)].strip('-') + sufijo
         if nuevo in ids or nuevo in (con_tira or ()):
             continue
         dice = next((str(l.get('dice')) for l in (t.get('guion') or t.get('laminas') or [])
@@ -268,16 +266,14 @@ def peldanos(tiras, expedientes, ideas, con_tira, hoy, tope=ESCALERA_POR_CORRIDA
         madre = por_slug.get(s) or {}
         ids.add(nuevo)
         out.append({'premisa': madre.get('premisa') or '', 'id': nuevo,
-                    'titulo': '%s · %s' % (re.sub(r'\s*·\s*carrusel$', '', nombre)[:76], destino.lower()),
-                    'bajada': (('La misma historieta ya aprobada, ahora en seis escenas para video: «%s»' if destino == 'Reel' else
-                                'La misma idea de la lámina ya aprobada, contada en cinco como historieta: «%s»') % dice)[:200],
+                    'titulo': '%s · %s' % (nombre[:76], destino.lower()),
+                    'bajada': ('La misma idea de la lámina ya aprobada, contada en cinco como historieta: «%s»' % dice)[:200],
                     'formato': destino, 'estado': 'elegida', 'creada': hoy,
                     'nota': 'sube por la escalera desde %s' % s})
         # 28-nov-2026: la cita de una lámina vieja traía una ubicación vetada y el Sheet rechazaba
-        # el envío ENTERO en cada corrida: ningún reel subía. Se cita sólo lo que pasa el veto.
+        # el envío ENTERO en cada corrida: ningún peldaño subía. Se cita sólo lo que pasa el veto.
         if vetado and vetado(out[-1]):
-            out[-1]['bajada'] = ('La misma historieta ya aprobada, ahora en seis escenas para video.' if destino == 'Reel'
-                                 else 'La misma idea de la lámina ya aprobada, contada en cinco como historieta.')
+            out[-1]['bajada'] = 'La misma idea de la lámina ya aprobada, contada en cinco como historieta.'
             if vetado(out[-1]):
                 out.pop()                             # el título mismo trae el veto: no sube
                 continue
@@ -296,9 +292,8 @@ def subir_escalera(ideas, con_tira, hoy, simular, reglas=None):
         sala.avisar('· escalera: no pude leer el montón (%s); nada sube a ciegas' % sala.redactar(str(e))[:120])
         return []
     tiras = [_leer(TIRAS / (tid + '.json'), {}) for tid in (_leer(TIRAS / 'index.json', []) or [])]
-    from sala_salida import video_en_pausa
     from contenido_reglas import revisar
-    candidatas = peldanos(tiras, expedientes, ideas, con_tira, hoy, video=not video_en_pausa(reglas or {}),
+    candidatas = peldanos(tiras, expedientes, ideas, con_tira, hoy,
                           vetado=lambda fila: bool(revisar(fila, reglas or {}, 'ideas')))
     nuevas = []
     for n in candidatas:                              # una por una: un rechazo no detiene a las demás
