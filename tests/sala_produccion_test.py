@@ -190,7 +190,7 @@ class EscaleraVideoTests(unittest.TestCase):
         self.assertEqual({j["etapa"] for j in jobs}, {"escena", "voz", "corte"})
         self.assertEqual({j["evidencia"].get("src") for j in jobs if j["etapa"] != "corte"}, {"laminas/b.png"})
         self.assertEqual(subidas, {"pieza"})
-        self.assertTrue(any("sube a video con sus mismas imágenes" in l for l in log))
+        self.assertTrue(any("sube a video sin guion ni imágenes nuevas" in l for l in log))
 
     def test_no_sube_sin_paquete_con_la_escalera_apagada_con_el_video_en_pausa_ni_con_guion_heredado(self):
         self.assertEqual(self.plan(tira("Carrusel", count=1), self.ON, set())[0], [])
