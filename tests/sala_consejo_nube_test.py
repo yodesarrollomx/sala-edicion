@@ -545,7 +545,7 @@ class WorkflowTests(unittest.TestCase):
     def test_la_siguiente_ronda_solo_se_lanza_tras_aplicar_de_verdad(self):
         paso = self.TEXTO.split('- name: Que la siguiente ronda salga enseguida', 1)[1]
         self.assertIn("if: env.MODO == 'aplicar' && !inputs.ensayo", paso)
-        self.assertIn('for proceso in mesa arranque', paso)
+        self.assertIn('proceso=mesa-arranque', paso)   # una sola corrida, en fila (28-nov)
         self.assertIn('gh workflow run sala-cada-hora.yml', paso)
 
     def test_los_modos_del_workflow_existen_en_el_codigo(self):
