@@ -1,19 +1,14 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
-  "proposal_id": "CHG-SALA-ROAST-ROOM-20261107",
-  "summary": "Escalera a video: el turno lo ocupa sólo lo que tiene trabajos abiertos; un carrusel con una ubicación vetada en su guion ya no sube (el corte lo rechazaba después de gastar voces) y lo que tuviera pendiente en la COLA se cierra. Prueba de tiempos robusta ante el ffmpeg de ubuntu-26.04. Grafo al día. La mesa y el arranque pueden correr hasta 120 min: con el cupo gratuito de imágenes agotado, el motor lento hacía que se cortaran a los 70 justo antes de montar.",
+  "proposal_id": "CHG-SALA-CORTA-20261109",
+  "summary": "Sólo documentos y mapa: se anota lo que de verdad se ve en el video de la escalera (medido el 29-nov: las cinco escenas de los dos primeros cortes salieron en pintarrón de texto porque Wan sólo cubre voces de 5 s, Omni está apagado y el zoom sobre la foto está vetado), y el grafo marca como comprobados los arreglos del 28-nov y añade esa falla abierta. No cambia código ni comportamiento.",
   "components": [
-    "SYS-SALA",
-    "SVC-SALA-PRODUCTOR",
-    "EXT-MOTORES-MEDIA",
-    "EXT-ACTIONS"
+    "SYS-SALA"
   ],
   "tests": [
-    "node --test tests/ajustes-gas.test.cjs",
-    "node tests/salida.browser.cjs (recorrido «ajustes»)",
     "python3 -m unittest discover -s tests -p '*_test.py'",
     "python3 nube/verificar.py",
     "verificar-impacto contra el atlas fijado."
   ],
-  "rollback": "Revertir el merge y publicar la versión anterior del Apps Script. Sin tocar código: escalera_activa = 0 apaga la escalera; nube_ejecuta_etapas = prospecto pausa el video."
+  "rollback": "Revertir el merge. No hay nada que apagar: no cambia código."
 }

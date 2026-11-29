@@ -55,6 +55,10 @@ Un comportamiento nuevo que Dirección pueda querer encender o apagar nace como 
 sube a carrusel (la misma idea en cinco) y el carrusel aprobado se anima con sus MISMAS imágenes
 (lo abre el productor; `escalera_video_a_la_vez` limita cuántos a la vez). REGLA `escalera_activa`;
 detalle en `docs/SALA-CORTA-20261109.md`, al final. No reintroducir formatos sorteados por idea.
+**Ojo (medido el 29-nov):** que el video ENSEÑE esas imágenes depende del motor de escena. Wan (gratis)
+sólo cubre voces de hasta 5 s, Omni (de pago) está apagado y cámara/parallax están vetados por Dirección
+(«son movimientos de zoom»); lo demás cae al pintarrón de texto, que no enseña la imagen. Los dos primeros
+cortes de la escalera salieron así. No reintroducir zoom sobre la foto; encender Omni lo decide Dirección.
 **Ese mismo día Dirección reactivó todo** («reactiva todo»): el video ya NO está en pausa
 (`nube_ejecuta_etapas` = `voz,escena,corte,prospecto`; productor y ejecutor con horario otra vez) y el
 generador de ideas corre por demanda. Lo que arriba dice «video en pausa» es historia del 9-nov.

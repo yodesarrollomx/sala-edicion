@@ -176,6 +176,21 @@ Dirección: «todo sigue desde la misma semilla». Antes cada idea nacía con un
    MOTORES `gemini_tts` trae 12 al día, que alcanza para dos carruseles diarios. Antes
    (unas horas del 28-nov) este peldaño creaba una idea `<slug>-reel` con imágenes nuevas; se quitó.
 
+**Lo que de verdad se ve en ese video (medido el 29-nov-2026).** «Con sus mismas imágenes» quiere decir
+que no se escribe otro guion ni se generan imágenes; que la imagen SALGA en pantalla depende del motor de
+escena que le toque a cada lámina (`nube/sala_adaptativa.py`):
+
+- `wan_hf` (gratis) anima la imagen, pero sólo si la voz dura 5 s o menos. Las voces de un carrusel duran
+  de 5 a 7 s, así que casi nunca entra.
+- `omni_flash` (de pago, hasta 15 s) anima la imagen. Está apagado: se enciende con REGLAS
+  `omni_flash_tope_dia` y es gasto, lo decide Dirección (`docs/SALA-CLOUD-ADAPTATIVA.md`).
+- `codigo` (el pintarrón) es el último recurso: texto animado sobre fondo verde con la voz. NO enseña la imagen.
+
+Los dos primeros cortes de la escalera («El Norte del Coeficiente» y «La autopsia del coeficiente», 29-nov)
+salieron con las cinco escenas en pintarrón. Cámara y parallax (zoom sobre la foto) siguen vetados por
+Dirección (`motores_vetados`, `escena_video_real` = 1; cortes rechazados el 20, 21 y 31-oct: «son movimientos
+de zoom»): no son la salida. Mientras Omni siga apagado, el video de la escalera es en su mayoría pintarrón.
+
 **Reactivación · 28-nov-2026 (Dirección: «reactiva todo»):** `nube_ejecuta_etapas` volvió a
 `voz,escena,corte,prospecto` y el productor y el ejecutor recuperaron su horario en
 `sala-cada-hora.yml`. `semillero_activo` ya estaba en 1 (lo frena sólo `semillero_minimo_monton`).
