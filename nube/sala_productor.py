@@ -285,7 +285,7 @@ def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True, paquetes=No
                     continue
                 if subidas is not None:
                     subidas.add(familia)
-                diario.append('escalera: el carrusel %s ya está aprobado y empacado; sube a video con sus mismas imágenes' % familia)
+                diario.append('escalera: el carrusel %s ya está aprobado y empacado; sube a video sin guion ni imágenes nuevas' % familia)
         estados = []
 
         for i, lam in enumerate(laminas):

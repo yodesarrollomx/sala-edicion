@@ -1,14 +1,16 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "Sólo documentos y mapa: se anota lo que de verdad se ve en el video de la escalera (medido el 29-nov: las cinco escenas de los dos primeros cortes salieron en pintarrón de texto porque Wan sólo cubre voces de 5 s, Omni está apagado y el zoom sobre la foto está vetado), y el grafo marca como comprobados los arreglos del 28-nov y añade esa falla abierta. No cambia código ni comportamiento.",
+  "summary": "Textos honestos sobre el video de la escalera: la puerta Ajustes y la bitácora del productor ya no dicen «con sus mismas imágenes» (hoy las escenas salen en pintarrón de texto); dicen que sube a video sin guion ni imágenes nuevas. Sólo cambian dos textos y la prueba que los lee; ningún comportamiento.",
   "components": [
-    "SYS-SALA"
+    "SYS-SALA",
+    "SVC-SALA-PRODUCTOR"
   ],
   "tests": [
     "python3 -m unittest discover -s tests -p '*_test.py'",
     "python3 nube/verificar.py",
+    "node tests/salida.browser.cjs (recorrido «ajustes»)",
     "verificar-impacto contra el atlas fijado."
   ],
-  "rollback": "Revertir el merge. No hay nada que apagar: no cambia código."
+  "rollback": "Revertir el merge. No hay nada que apagar: sólo cambian textos."
 }
