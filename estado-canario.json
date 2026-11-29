@@ -1,44 +1,44 @@
 {
   "schema": 1,
-  "generado_en": "2026-11-28T20:20:36.520962+00:00",
-  "code_sha": "c985e2664cf24bba4fb6b2bb30d010d387a6553a",
-  "run_id": "46185822792",
+  "generado_en": "2026-11-29T20:42:12.776827+00:00",
+  "code_sha": "0958c157904070103055c8d65d1afbba680f38c0",
+  "run_id": "46307923721",
   "zona_horaria": "America/Hermosillo",
   "alcance": "Canario sintético aislado; no certifica todos los motores ni aceptación editorial",
   "checks": [
     {
       "id": "canario-reglas",
       "estado": "ok",
-      "revisado_en": "2026-11-28T20:20:36.520962+00:00",
-      "vence_en": "2026-11-30T08:20:36.520962+00:00",
+      "revisado_en": "2026-11-29T20:42:12.776827+00:00",
+      "vence_en": "2026-12-01T08:42:12.776827+00:00",
       "detalle": "Configuración leída; ninguna regla modificada"
     },
     {
       "id": "motor-voz",
       "estado": "ok",
-      "revisado_en": "2026-11-28T20:20:36.520962+00:00",
-      "vence_en": "2026-11-30T08:20:36.520962+00:00",
+      "revisado_en": "2026-11-29T20:42:12.776827+00:00",
+      "vence_en": "2026-12-01T08:42:12.776827+00:00",
       "detalle": "Kokoro real: WAV con señal y duración 2.877s"
     },
     {
       "id": "motor-escena",
       "estado": "ok",
-      "revisado_en": "2026-11-28T20:20:36.520962+00:00",
-      "vence_en": "2026-11-30T08:20:36.520962+00:00",
+      "revisado_en": "2026-11-29T20:42:12.776827+00:00",
+      "vence_en": "2026-12-01T08:42:12.776827+00:00",
       "detalle": "Parallax real 1080×1920 H264 2.000s; profundidad depth-anything-v2"
     },
     {
       "id": "motor-corte",
       "estado": "ok",
-      "revisado_en": "2026-11-28T20:20:36.520962+00:00",
-      "vence_en": "2026-11-30T08:20:36.520962+00:00",
+      "revisado_en": "2026-11-29T20:42:12.776827+00:00",
+      "vence_en": "2026-12-01T08:42:12.776827+00:00",
       "detalle": "Montador real: H264/AAC con audio, duración 3.633s"
     },
     {
       "id": "drive-transferencia",
       "estado": "ok",
-      "revisado_en": "2026-11-28T20:20:36.520962+00:00",
-      "vence_en": "2026-11-30T08:20:36.520962+00:00",
+      "revisado_en": "2026-11-29T20:42:12.776827+00:00",
+      "vence_en": "2026-12-01T08:42:12.776827+00:00",
       "detalle": "Archivo de prueba subido, releído byte exacto y retiro a papelera confirmado"
     }
   ],
