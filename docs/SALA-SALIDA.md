@@ -308,3 +308,12 @@ y el montón con su orden, ritmo, arranque, copia en el aparato, hoja lenta, hoj
 puede guardar).
 Código y pruebas locales no acreditan corridas reales: la primera corrida con Drive y el Sheet de
 verdad queda registrada en el Buzón.
+
+## Láminas viejas que el jurado no alcanzaba · 28-nov-2026
+
+El jurado de nube baja imágenes de `github.com` (releases) pero su red no llega a
+`yodesarrollomx.github.io`. Una pieza completa con una sola lámina vieja servida desde Pages se
+quedaba «para otra sesión» siempre y, como la fila se ordena igual cada vez, ocupaba su lugar: de
+cada 3 piezas salía 1. Ahora el expediente copia esas láminas a Drive (`_consejo/salida`) y anota su
+`drive_id`; el jurado las baja con su conector de Drive. Si aun así no puede ver una, escribe el
+texto con el guion y lo avisa en `revision`, en vez de dejar la pieza esperando.

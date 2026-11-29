@@ -67,5 +67,29 @@ class EntregaTests(unittest.TestCase):
             get.assert_not_called();post.assert_not_called()
     def test_source_must_remain_active(self):
         with self.assertRaises(m.EntregaError):m.fuente(self.day,self.ev)
+    def test_un_corte_viejo_sin_fuente_no_tumba_al_nuevo(self):
+        viejo=copy.deepcopy(self.row);viejo['id']='vieja:corte:completo:87654321';viejo['pieza']='vieja'
+        cola=[viejo,self.row]
+        def get(recurso,**_):
+            return {'reglas':{}} if recurso=='reglas' else {'cola':cola}
+        def entregar(row,*_):
+            if row['pieza']=='vieja':raise m.EntregaError('fuente_no_activa')
+            return True
+        import io,contextlib
+        out=io.StringIO()
+        with patch.object(m.sala,'enmascarar_en_actions'),patch.object(m.produccion,'peticiones_abiertas',return_value=False),\
+             patch.object(m.sala,'get',side_effect=get),patch.object(m.produccion,'cargar',return_value=self.day),\
+             patch.object(m.catalogo,'cargar',return_value={}),patch.object(m,'entregar',side_effect=entregar),contextlib.redirect_stdout(out):
+            self.assertEqual(m.main(),0)
+        r=json.loads(out.getvalue())
+        self.assertEqual((r['montadas'],r['omitidos_sin_fuente_vigente']),(1,{'fuente_no_activa':1}))
+    def test_una_duda_de_acuse_si_detiene_todo(self):
+        def get(recurso,**_):
+            return {'reglas':{}} if recurso=='reglas' else {'cola':[self.row]}
+        import io,contextlib
+        with patch.object(m.sala,'enmascarar_en_actions'),patch.object(m.produccion,'peticiones_abiertas',return_value=False),\
+             patch.object(m.sala,'get',side_effect=get),patch.object(m.produccion,'cargar',return_value=self.day),\
+             patch.object(m.catalogo,'cargar',return_value={}),patch.object(m,'entregar',side_effect=m.EntregaError('acuse_incierto_no_reenviar')),contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(m.main(),2)
 
 if __name__=='__main__':unittest.main()

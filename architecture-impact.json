@@ -1,12 +1,11 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "Dirección reactivó el video (28-nov-2026): productor y ejecutor recuperan su horario y la escalera gana su tercer peldaño (carrusel aprobado → reel) cuando nube_ejecuta_etapas trae escena y corte.",
+  "summary": "Entrega de cortes: lo viejo sin carta vigente se salta en vez de tumbar la corrida. Salida: el expediente copia a Drive las láminas que sólo viven en Pages (el jurado de nube no alcanza Pages), para que las piezas completas no se queden esperando.",
   "components": [
     "SYS-SALA",
     "SVC-SALA-PRODUCTOR",
-    "EXT-MOTORES-MEDIA",
-    "EXT-ACTIONS"
+    "EXT-MOTORES-MEDIA"
   ],
   "tests": [
     "python3 -m unittest discover -s tests -p '*_test.py'",

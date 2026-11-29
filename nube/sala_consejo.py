@@ -950,6 +950,44 @@ def _guardar_expediente(doc, reglas):
         raise ConsejoError('no se pudo dejar el expediente en Drive: %s' % sala.redactar(str(e))[:200])
 
 
+def espejar_en_drive(salida, bajar, subir):
+    """Deja en Drive una copia de las láminas de salida que sólo viven en Pages y anota su
+    `drive_id`. El 28-nov-2026 se vio por qué de cada 3 piezas completas sólo salía 1: el jurado
+    de nube alcanza github.com pero NO yodesarrollomx.github.io, así que una pieza con una sola
+    lámina vieja en Pages «quedaba para otra sesión» para siempre y ocupaba su lugar en la fila.
+    `bajar(url) -> bytes` y `subir(nombre, bytes) -> id`. Una copia que falla se salta: el jurado
+    escribe de todos modos con el guion. Devuelve cuántas dejó."""
+    hechas = 0
+    for pieza in (salida or {}).get('pendientes') or []:
+        for lam in pieza.get('laminas') or []:
+            url = str(lam.get('url') or '')
+            if not url.startswith(PAGES):
+                continue
+            try:
+                ext = '.jpg' if url.lower().split('?')[0].endswith(('.jpg', '.jpeg')) else '.png'
+                lam['drive_id'] = subir(hashlib.sha256(url.encode()).hexdigest()[:20] + ext, bajar(url))
+                hechas += 1
+            except Exception:                        # noqa: BLE001 — sin copia, el jurado usa el guion
+                continue
+    return hechas
+
+
+def _espejo_de_salida(salida, reglas):
+    import sala_drive
+    raiz = _regla(reglas, 'drive_raiz', '')
+    if not raiz or not (salida or {}).get('pendientes'):
+        return 0
+    carpeta = sala_drive.ruta_carpetas(raiz, CARPETA_DRIVE, 'salida')
+
+    def subir(nombre, datos):
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = os.path.join(tmp, nombre)
+            with open(ruta, 'wb') as f:
+                f.write(datos)
+            return sala_drive.subir(ruta, carpeta, nombre)
+    return espejar_en_drive(salida, lambda url: _bajar(url, 16 * 1024 * 1024), subir)
+
+
 def _salida_para_el_jurado(reglas):
     """Las piezas completas que esperan su texto (estación de salida, `sala_salida.py`). Va en el
     mismo expediente para que una sola sesión del jurado juzgue y entregue. Si esa lectura falla,
@@ -959,7 +997,14 @@ def _salida_para_el_jurado(reglas):
         _, dia_p, dia, exp = sala_salida.leer_mesa()
         filas = sala_salida.estado_de_piezas(dia_p, dia, reglas, exp,
                                              proyeccion=sala_salida.proyeccion_de_la_mesa())
-        return sala_salida.para_el_jurado(reglas, filas, sala_salida.receta(reglas))
+        salida = sala_salida.para_el_jurado(reglas, filas, sala_salida.receta(reglas))
+        try:
+            n = _espejo_de_salida(salida, reglas)
+            if n:
+                sala.avisar('· salida: %d lámina(s) que sólo estaban en Pages quedaron copiadas en Drive para el jurado' % n)
+        except Exception as e:                       # noqa: BLE001 — sin copia, el jurado escribe con el guion
+            sala.avisar('· aviso: no se pudo copiar a Drive las láminas de salida (%s)' % type(e).__name__)
+        return salida
     except Exception as e:                           # noqa: BLE001 — la salida nunca tumba al consejo
         sala.avisar('· aviso: la salida no se pudo leer (%s); el expediente sale sin ella' % type(e).__name__)
         return {'activa': False, 'error': type(e).__name__, 'pendientes': [], 'resumen': {}}
