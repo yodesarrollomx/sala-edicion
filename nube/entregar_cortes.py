@@ -23,6 +23,11 @@ class EntregaError(RuntimeError):
     pass
 
 
+# Motivos por los que un corte YA NO se puede entregar y no hay nada que reintentar: su carta
+# fuente dejó la mesa o la pieza cambió después de hacerlo. Se detectan antes de escribir nada.
+OBSOLETOS = frozenset({'fuente_no_activa', 'corte_no_vigente', 'insumos_distintos', 'tira_ausente'})
+
+
 def exigir(ok, code):
     if not ok:
         raise EntregaError(code)
@@ -164,18 +169,29 @@ def main():
         queue = (sala.get('cola', fresco='1') or {}).get('cola') or []
         exigir(not any(r.get('estado') == 'corriendo' for r in queue), 'ejecucion_en_curso')
         day, cat = produccion.cargar(), catalogo.cargar()
-        count = 0
+        count, omitidos = 0, {}
         for row in queue:
             if row.get('etapa') != 'corte' or row.get('estado') != 'hecho':
                 continue
             ev = evidence(row)
             if ev.get('durable') is not True or (ev.get('entrega') or {}).get('estado') == 'montada':
                 continue
-            if entregar(row, day, queue, rules, cat):
+            try:
+                entregado = entregar(row, day, queue, rules, cat)
+            except EntregaError as viejo:
+                # 28-nov-2026: un corte viejo cuya carta ya no está en la mesa (hecho el 1-nov,
+                # nunca entregado) tumbaba la corrida entera y el corte nuevo no llegaba. Lo que
+                # ya no tiene fuente vigente se salta y se cuenta; cualquier otra duda sí detiene.
+                if str(viejo) not in OBSOLETOS:
+                    raise
+                omitidos[str(viejo)] = omitidos.get(str(viejo), 0) + 1
+                continue
+            if entregado:
                 count += 1
                 day = produccion.cargar()
                 queue = (sala.get('cola',fresco='1') or {}).get('cola') or []
-        print(json.dumps({'ok':True,'montadas':count,'decisiones_modificadas':0,'permisos_modificados':0}))
+        print(json.dumps({'ok':True,'montadas':count,'omitidos_sin_fuente_vigente':omitidos,
+                          'decisiones_modificadas':0,'permisos_modificados':0}))
         return 0
     except Exception as error:
         print(json.dumps({'ok':False,'codigo':str(error) if isinstance(error,EntregaError) else type(error).__name__}))

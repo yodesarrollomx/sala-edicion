@@ -1,12 +1,11 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "Dirección reactivó el video (28-nov-2026): productor y ejecutor recuperan su horario y la escalera gana su tercer peldaño (carrusel aprobado → reel) cuando nube_ejecuta_etapas trae escena y corte.",
+  "summary": "Entrega de cortes: un corte viejo cuya carta fuente ya no está en la mesa se salta y se cuenta, en vez de tumbar la corrida e impedir que llegue el corte nuevo. Las dudas de acuse siguen deteniendo todo.",
   "components": [
     "SYS-SALA",
     "SVC-SALA-PRODUCTOR",
-    "EXT-MOTORES-MEDIA",
-    "EXT-ACTIONS"
+    "EXT-MOTORES-MEDIA"
   ],
   "tests": [
     "python3 -m unittest discover -s tests -p '*_test.py'",
