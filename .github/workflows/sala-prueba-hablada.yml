@@ -19,8 +19,9 @@ on:
         type: boolean
         default: false
 
+# Los datos de la Sala (tiras y láminas) viven en releases en borrador: leerlos pide este permiso.
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: sala-prueba-hablada
@@ -38,6 +39,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Leer la versión de datos confirmada en nube (trae las láminas)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 nube/snapshots_online.py bootstrap
       - name: ffmpeg
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pip install --quiet pillow google-auth requests
