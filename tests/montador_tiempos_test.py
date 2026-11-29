@@ -51,7 +51,10 @@ class TimingTests(unittest.TestCase):
             samples=array.array("h",w.readframes(w.getnframes()))
         def rms(a,b):
             block=samples[int(a*24000):int(b*24000)]
-            return math.sqrt(sum(x*x for x in block)/len(block))
+            # 28-nov-2026: en la imagen ubuntu-26.04 de GitHub (ffmpeg nuevo) la pista de audio
+            # termina con la última voz y ya no trae la cola de silencio; un tramo sin muestras
+            # es silencio, no una división entre cero.
+            return math.sqrt(sum(x*x for x in block)/len(block)) if block else 0.0
         self.assertGreater(rms(.08,.15),2000)
         self.assertLess(rms(.4,.5),150)
         self.assertGreater(rms(.64,.74),2000)
