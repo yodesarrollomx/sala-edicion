@@ -51,6 +51,10 @@ editor la lista cerrada `AJUSTES_EDITOR_` de `gas/Code.gs`. Reglas nuevas de ese
 `imagen_recibo_caduca_horas`, `consejo_tope_vueltas`, `cambio_en_monton`, `semillero_minimo_monton`.
 Un comportamiento nuevo que Dirección pueda querer encender o apagar nace como REGLA y con su renglón ahí.
 
+**La escalera · 28-nov-2026 (pedida por Dirección):** toda semilla nace como lámina; la lámina aprobada
+sube a carrusel (la misma idea en cinco) y el carrusel a video, que sigue en pausa. REGLA `escalera_activa`;
+detalle en `docs/SALA-CORTA-20261109.md`, al final. No reintroducir formatos sorteados por idea.
+
 ## Qué es esto
 
 El portal diario de producción de contenido de **Yo Desarrollo**. Cada mañana llega un correo con la

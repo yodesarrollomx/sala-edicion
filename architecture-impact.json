@@ -1,7 +1,7 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "El expediente del consejo trae «criterio_editores»: las últimas órdenes de cambio de Alejandro y Sayri, para que el jurado aprenda de lo que ya pidieron. Sólo lectura; nadie decide ni escribe de más.",
+  "summary": "La escalera: toda semilla nace como lámina y la lámina aprobada sube a carrusel desde la misma idea (REGLA escalera_activa, apagada por defecto). El video sigue en pausa.",
   "components": [
     "SYS-SALA",
     "SVC-SALA-PRODUCTOR"
