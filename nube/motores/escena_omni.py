@@ -212,8 +212,9 @@ ENTRADA = {
     'referencia': (
         ESTILO +
         'The attached image is ONLY a reference of who appears and where: recreate that same moment as real live '
-        'footage, full frame, with the same people, faces, ages, clothes, place and light. Ignore the caption text '
-        'and the small watermark printed on the reference image. '),
+        'footage, full frame, with the same people, faces, ages, clothes, place and light. The reference image '
+        'carries a printed caption near the bottom and a small watermark at the top left: they are NOT part of the '
+        'scene. Do not reproduce any of that text. '),
     'primer_cuadro': (
         'Use the attached image as the first frame and bring it to life as real live footage in a single continuous '
         'shot. No scene cuts. Same people, faces, clothes, place, light and colors. The people breathe, blink, '
@@ -342,6 +343,7 @@ def oir(video, reglas=None):
               'palabras exactas que se oyen, en su idioma), habla_en_pantalla (bool: quien habla se ve en '
               'cuadro), labios_en_sincronia (bool: sus labios se mueven con la voz), voz_natural (1 a 5), '
               'movimiento_real (bool: las personas se mueven de verdad; no es una imagen fija con voz encima), '
+              'texto_en_pantalla (bool: se ve texto impreso, letreros o subtítulos encima de la imagen), '
               'musica (bool), texto_legible (bool: si hay texto impreso, se lee bien de principio a fin), '
               'observaciones (máx. 200 caracteres, en español, concretas).')
     cuerpo = {'contents': [{'parts': [{'inline_data': {'mime_type': 'video/mp4', 'data': datos}}, {'text': pedido}]}],
@@ -362,11 +364,26 @@ def oir(video, reglas=None):
     return None
 
 
-def producir_hablada(trabajo, reglas, cat, salida_dir, modo=None):
+def pegas(oido, modo):
+    """Lo que el oído vio y que Dirección ya rechazó antes: una imagen fija con voz encima («son
+    movimientos de zoom») y, cuando la lámina va de referencia, su letrero copiado en el video
+    (el 29-nov una escena salió con el letrero cortado en los márgenes). Los labios se anotan
+    pero no se exigen: el oído no es fino para eso."""
+    oido = oido if isinstance(oido, dict) else {}
+    lista = []
+    if oido.get('movimiento_real') is False:
+        lista.append('salió como imagen fija con voz encima')
+    if modo == 'referencia' and oido.get('texto_en_pantalla') is True:
+        lista.append('copió el letrero de la lámina')
+    return lista
+
+
+def producir_hablada(trabajo, reglas, cat, salida_dir, modo=None, exigente=False):
     """(ruta, datos). Quien sale en la lámina del carrusel dice la frase aprobada con la voz del
     propio modelo. El audio se conserva: el corte sólo une las tomas. `modo` (o la REGLA
     `escalera_video_cuadro`) dice cómo viaja la lámina: de referencia, de primer cuadro o de
-    primer cuadro con bandas."""
+    primer cuadro con bandas. Con `exigente`, una toma con `pegas` no pasa (el error lleva
+    `revision = True`: no es una falla del motor, es una toma que conviene repetir)."""
     modo = modo if modo in MODOS else modo_de(reglas)
     familia = str(trabajo.get('pieza') or '')
     item = str(trabajo.get('item') or '')
@@ -394,10 +411,17 @@ def producir_hablada(trabajo, reglas, cat, salida_dir, modo=None):
     if informe:
         dicho = str(informe.get('transcripcion') or '')
         datos['oido'] = {k: informe.get(k) for k in ('transcripcion', 'habla_en_pantalla', 'labios_en_sincronia',
-                                                     'movimiento_real', 'voz_natural', 'musica', 'texto_legible',
-                                                     'observaciones', 'modelo')}
+                                                     'movimiento_real', 'texto_en_pantalla', 'voz_natural', 'musica',
+                                                     'texto_legible', 'observaciones', 'modelo')}
         datos['oido']['parecido'] = parecido(dicho, lam['dice'])
         if datos['oido']['parecido'] < PARECIDO_MINIMO:
             raise MotorError('omni_flash no dijo la frase aprobada (se oyó: «%s»)' % sala.redactar(dicho)[:160],
                              intermitente=True)
+        malas = pegas(datos['oido'], modo)
+        if malas:
+            datos['pegas'] = malas
+            if exigente:
+                error = MotorError('la toma dijo la frase pero %s; se repite' % ' y '.join(malas), intermitente=True)
+                error.revision = True
+                raise error
     return destino, datos

@@ -121,20 +121,29 @@ jobs:
             2>&1 | tee ../ejecutor.log
           echo "codigo=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
 
-      - name: Entregar cortes después de producir medios reales
+      # 29-nov-2026: la entrega y el ejecutor comparten turno (uno corriendo y uno en espera). Antes se
+      # pedía la entrega y enseguida el ejecutor se encadenaba a sí mismo: el encadenado le quitaba el
+      # lugar y la entrega se cancelaba, así que un corte terminado no llegaba a la mesa mientras
+      # quedara trabajo (pasó con el primer video con voz integrada). Ahora la entrega se pide sólo
+      # cuando ESTA vuelta terminó un corte, y entonces el ejecutor no se encadena: el corte llega
+      # primero y el despertador del productor vuelve a encender al ejecutor.
+      - name: Entregar cortes cuando esta vuelta terminó alguno
+        id: entrega
         if: ${{ !inputs.simular && steps.ejecutor.outputs.codigo == '0' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if grep -Eq '^resumen: [1-9][0-9]* hecho' ejecutor.log; then
+          if grep -A1 -E '^▶ .*:corte:' ejecutor.log | grep -q '✓ hecho'; then
             gh workflow run sala-entregar-cortes.yml --ref main --repo "$GITHUB_REPOSITORY"
+            echo "pedida=si" >> "$GITHUB_OUTPUT"
+            echo "Entrega de cortes pedida"
           fi
 
       # 28-sep · Saturar: si esta vuelta avanzó (≥1 hecho) y todavía queda trabajo, se vuelve a
       # encender en lugar de esperar al siguiente latido. Sin avance no se relanza (un trabajo
       # atorado no puede crear un bucle).
       - name: Seguir de inmediato si avanzó y quedó trabajo
-        if: ${{ !inputs.simular }}
+        if: ${{ !inputs.simular && steps.entrega.outputs.pedida != 'si' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
