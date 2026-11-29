@@ -126,7 +126,8 @@ def ensamblar_hablado(trabajo, reglas, cat, salida_dir, cola):
     que Dirección pidió para dejar de mezclar. Las mismas compuertas de siempre: ninguna lámina
     faltante, ninguna fuente retirada, ningún texto vetado, y nunca se rellena con silencio."""
     familia = str(trabajo.get('pieza') or '')
-    laminas = (trabajo.get('evidencia') or {}).get('laminas') or []
+    ev = trabajo.get('evidencia')
+    laminas = (ev.get('laminas') if isinstance(ev, dict) else None) or []
     if not laminas:
         raise MontadorError('el trabajo de corte no trae su lista de láminas en la '
                             'evidencia — no se puede armar sin saber cuáles son')
@@ -141,7 +142,8 @@ def ensamblar_hablado(trabajo, reglas, cat, salida_dir, cola):
             if not job or str(job.get('estado')) != 'hecho':
                 raise MontadorError('la lámina %s le falta su escena hablada (todavía no está "hecho" '
                                     'en la COLA) — el corte no se arma incompleto' % item)
-            if (job.get('evidencia') or {}).get('formato') != 'video_hablado':
+            ev_toma = job.get('evidencia')
+            if not isinstance(ev_toma, dict) or ev_toma.get('formato') != 'video_hablado':
                 raise MontadorError('la escena de la lámina %s no trae voz integrada' % item)
             try:
                 if fuente_retirada(lamina_de(job).get('src')):
@@ -178,7 +180,7 @@ def ensamblar(trabajo, reglas, cat, salida_dir, cola):
     metería la COLA entera dentro de una fila de sí misma). Devuelve la ruta del mp4 final."""
     familia = str(trabajo.get('pieza') or '')
     ev = trabajo.get('evidencia') or {}
-    if ev.get('voz') == 'integrada':
+    if isinstance(ev, dict) and ev.get('voz') == 'integrada':
         return ensamblar_hablado(trabajo, reglas, cat, salida_dir, cola)
     laminas = ev.get('laminas') or []
     if not laminas:

@@ -220,6 +220,19 @@ def trabajos_a_retirar(cola, retiradas):
             and t.get('estado') == 'pendiente' and t.get('etapa') in ('escena', 'voz', 'corte')]
 
 
+def _evidencia(t):
+    """La evidencia de una fila de COLA como diccionario. El Sheet la devuelve como TEXTO JSON
+    (el ejecutor la convierte al leer; el productor nunca la había necesitado): el 29-nov tratarla
+    como diccionario tumbó la corrida. Lo ilegible cuenta como vacío."""
+    ev = t.get('evidencia') if isinstance(t, dict) else None
+    if isinstance(ev, str):
+        try:
+            ev = json.loads(ev or '{}')
+        except ValueError:
+            ev = None
+    return ev if isinstance(ev, dict) else {}
+
+
 def trabajos_sustituidos(cola, subidas, hablado):
     """Escena, voz y corte PENDIENTES de un carrusel de la escalera que quedaron de la OTRA forma de
     animarlo: de voz aparte cuando ya va con voz integrada, o al revés. Se cierran para no gastar
@@ -227,10 +240,10 @@ def trabajos_sustituidos(cola, subidas, hablado):
     por un editor no se tocan."""
     return [{'id': t.get('id'), 'estado': 'fallo',
              'bloqueado_por': 'escalera: lo sustituye el video con voz %s' % ('integrada' if hablado else 'aparte')}
-            for t in cola if t.get('id') and str(t.get('pieza')) in (subidas or ())
+            for t in cola if isinstance(t, dict) and t.get('id') and str(t.get('pieza')) in (subidas or ())
             and t.get('estado') == 'pendiente' and t.get('etapa') in ('escena', 'voz', 'corte')
-            and not (t.get('evidencia') or {}).get('correccion')
-            and ((t.get('evidencia') or {}).get('voz') == 'integrada') != bool(hablado)]
+            and not _evidencia(t).get('correccion')
+            and (_evidencia(t).get('voz') == 'integrada') != bool(hablado)]
 
 
 def limitar_escalera(nuevos, cola, subidas, tope):

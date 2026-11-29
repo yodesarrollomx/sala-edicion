@@ -90,7 +90,8 @@ def duracion_objetivo(trabajo, cola):
 
 def hablada(trabajo):
     """La escena trae su propia voz (Omni): la abre el productor con `voz: integrada`."""
-    return str((trabajo.get('evidencia') or {}).get('voz') or '') == 'integrada'
+    ev = trabajo.get('evidencia')
+    return isinstance(ev, dict) and str(ev.get('voz') or '') == 'integrada'
 
 
 HABLADA_INTENTOS = 3            # tomas de pago por lámina antes de dejarla en «fallo» a la vista
@@ -105,8 +106,8 @@ def escena_hablada(trabajo, reglas, filas, cat, salida, cola, reservar=None):
         raise MotorError('video con voz integrada: Omni no está disponible ahora (tope del día, cuota '
                          'o motor apagado); espera sin gastar', intermitente=True)
     from motores import escena_omni
-    previos = sum(1 for i in ((trabajo.get('evidencia') or {}).get('intentos_motores') or [])
-                  if i.get('motor') == 'omni_flash' and i.get('estado') == 'fallo')
+    previos = sum(1 for i in (trabajo['evidencia'].get('intentos_motores') or [])
+                  if isinstance(i, dict) and i.get('motor') == 'omni_flash' and i.get('estado') == 'fallo')
     try:
         if reservar:
             reservar('omni_flash')
