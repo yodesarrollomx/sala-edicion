@@ -46,7 +46,7 @@ import urllib.error
 import urllib.request
 
 import sala_cliente as sala
-from motores._comun import MotorError, traer_imagen
+from motores._comun import MotorError, sin_saldo, traer_imagen
 from motores.escena_wan_hf import FIDELIDAD, _asentar
 
 BASE = 'https://generativelanguage.googleapis.com/v1beta/'
@@ -90,9 +90,14 @@ def peticion(jpg, prompt, segundos, modelo, referencias=None, tarea=True):
 
 def generar(prompt, segundos, modelo=MODELO, jpg=None, referencias=None, tarea=True):
     """Los bytes del MP4 tal como lo entrega Omni, CON su audio."""
-    resp = _terminar(llamar('POST', 'interactions',
-                            peticion(jpg, prompt, duracion(segundos), modelo, referencias, tarea)))
-    return extraer_video(resp, _bajar)
+    try:
+        resp = llamar('POST', 'interactions', peticion(jpg, prompt, duracion(segundos), modelo, referencias, tarea))
+    except MotorError as error:
+        # Rechazada al pedirla (sin saldo o sin cuota): no se produjo ni se cobró nada, y quien
+        # reservó el intento lo puede devolver. Una vez pedida la toma, cualquier tropiezo sí cuenta.
+        error.sin_consumo = bool(getattr(error, 'esperar', False))
+        raise
+    return extraer_video(_terminar(resp), _bajar)
 
 
 def llamar(metodo, ruta, cuerpo=None, crudo=False, espera=ESPERA):
@@ -118,10 +123,15 @@ def llamar(metodo, ruta, cuerpo=None, crudo=False, espera=ESPERA):
         except ValueError:
             err = {}
         # La API nombra sus errores con texto («too_many_requests»); lo que clasifica es el HTTP.
-        error = MotorError('omni_flash %s: %s' % (err.get('code') or e.code, limpio(err.get('message') or texto)),
-                           intermitente=e.code in (429, 500, 502, 503))
+        # Salvo el saldo: el 29-nov el prepago de Google se agotó y contestó «payment_required» con
+        # un HTTP que no era 429; se trató como falla y tres láminas quedaron en «fallo».
+        saldo = e.code == 402 or sin_saldo('%s %s' % (err.get('code'), err.get('message') or texto))
+        error = MotorError('omni_flash %s%s: %s' % ('sin saldo en Google (falta recargar el prepago) · ' if saldo else '',
+                                                    err.get('code') or e.code, limpio(err.get('message') or texto)),
+                           intermitente=saldo or e.code in (429, 500, 502, 503))
         error.http = e.code
-        error.esperar = e.code == 429            # cuota o saldo: pausa el motor, no es fallo técnico
+        error.esperar = saldo or e.code == 429   # cuota o saldo: pausa el motor, no es fallo técnico
+        error.sin_saldo = saldo
         raise error
     except (urllib.error.URLError, TimeoutError) as e:
         raise MotorError('omni_flash no contestó: %s' % limpio(e), intermitente=True)
