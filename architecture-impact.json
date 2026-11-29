@@ -1,11 +1,12 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "La entrega de cortes ya no se cancela: el ejecutor pedía la entrega y enseguida se encadenaba a sí mismo, y como comparten turno la entrega perdía su lugar; un corte terminado no llegaba a la mesa mientras quedara trabajo (pasó con el primer video con voz integrada). Ahora la entrega se pide sólo cuando esa vuelta terminó un corte, y entonces el ejecutor no se encadena. Cambia sólo el flujo sala-ejecutor.yml.",
+  "summary": "Dos arreglos tras el primer video con voz integrada. (1) La entrega de cortes ya no se cancela cuando el ejecutor se encadena: se pide sólo cuando esa vuelta terminó un corte y entonces el ejecutor no se encadena. (2) Revisión de cada toma hablada: si el oído ve una imagen fija o el letrero de la lámina copiado, la toma se repite hasta dos veces y a la tercera se acepta con la pega anotada; cuenta para el tope de gasto, no como falla del motor.",
   "components": [
     "SYS-SALA",
     "SVC-SALA-EJECUTOR",
-    "EXT-ACTIONS"
+    "EXT-ACTIONS",
+    "EXT-MOTORES-MEDIA"
   ],
   "tests": [
     "python3 nube/verificar.py",

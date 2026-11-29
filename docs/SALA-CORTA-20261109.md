@@ -251,6 +251,25 @@ La forma viaja anotada en cada trabajo (`cuadro`) y en su identidad: cambiar `es
 trabajos nuevos, cierra lo pendiente de la forma anterior y una pieza nunca mezcla dos formas. La escena se
 hace con la forma con la que se planeó, no con la regla del momento.
 
+**Lo que dio la prueba (29-nov, 11:44 h) y el primer video completo (12:08 h).** Sobre la misma lámina:
+de `referencia`, la persona sale hablando, con movimiento real y sin música; de `primer_cuadro`, «voz en off
+sobre una imagen fija con zoom lento» y el letrero cortado; de `bandas`, imagen fija con voz en off. Quedó
+`escalera_video_cuadro` = `referencia`. «El Norte del Coeficiente» salió entero así: 5 tomas, 37 s, unos
+2.59 USD; las cinco dijeron la frase exacta; en cuatro alguien habla a cámara con la escena de su lámina, y
+la quinta copió el letrero de la lámina, cortado en los márgenes.
+
+**Revisión de cada toma.** Por eso el oído también dice si hay movimiento real y si se ve texto impreso. Una
+toma que salió como imagen fija, o que de `referencia` copió el letrero, se repite (`pegas`): hasta dos
+veces; a la tercera se acepta con sus pegas anotadas en la evidencia, para que la pieza no se quede sin
+video y decida el editor. Los labios se anotan pero no se exigen: el oído no es fino para eso. Una toma por
+repetir se anota como `revision`, no como `fallo`: cuenta para el tope de intentos de la lámina y para el
+tope de gasto del día, pero no saca a Omni de la selección como lo haría un motor que falla.
+
+**La entrega ya no se cancela.** El ejecutor pedía la entrega de cortes y enseguida se encadenaba a sí mismo;
+comparten turno y el encadenado le quitaba el lugar, así que un corte terminado no llegaba a la mesa mientras
+quedara trabajo (el primer video con voz integrada hubo que entregarlo a mano). Ahora la entrega se pide sólo
+cuando esa vuelta terminó un corte, y entonces el ejecutor no se encadena.
+
 **Reactivación · 28-nov-2026 (Dirección: «reactiva todo»):** `nube_ejecuta_etapas` volvió a
 `voz,escena,corte,prospecto` y el productor y el ejecutor recuperaron su horario en
 `sala-cada-hora.yml`. `semillero_activo` ya estaba en 1 (lo frena sólo `semillero_minimo_monton`).

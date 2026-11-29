@@ -158,6 +158,29 @@ class EscenaHabladaTests(unittest.TestCase):
         with patch('sala_puntajes.leer',return_value={'etapas':{}}), patch('motores.escena_omni.producir_hablada',side_effect=rechazo):
             with self.assertRaises(MotorError) as e:a.escena(self.t,self.r,self.rows,{},'/tmp',[])
             self.assertFalse(e.exception.intermitente,'un rechazo de Google no se reintenta solo')
+    def test_una_toma_fija_o_con_el_letrero_copiado_se_repite_y_a_la_tercera_se_acepta_anotada(self):
+        from motores import escena_omni as o
+        self.assertEqual(['salió como imagen fija con voz encima','copió el letrero de la lámina'],
+                         o.pegas({'movimiento_real':False,'texto_en_pantalla':True},'referencia'))
+        self.assertEqual([],o.pegas({'movimiento_real':True,'texto_en_pantalla':True},'primer_cuadro'),'ahí el letrero es de la lámina')
+        self.assertEqual([],o.pegas({'labios_en_sincronia':False},'referencia'),'los labios se anotan, no se exigen')
+        self.assertEqual([],o.pegas(None,'referencia'))
+        pega=MotorError('la toma dijo la frase pero salió como imagen fija con voz encima; se repite',intermitente=True); pega.revision=True
+        con=lambda n:dict(self.t,evidencia=dict(self.t['evidencia'],intentos_motores=[{'motor':'omni_flash','estado':'revision'}]*n))
+        with patch('sala_puntajes.leer',return_value={'etapas':{}}), patch('motores.escena_omni.producir_hablada',side_effect=pega) as omni:
+            for n in (0,1):
+                with self.assertRaises(MotorError) as e:a.escena(con(n),self.r,self.rows,{},'/tmp',[])
+                self.assertTrue(e.exception.intermitente); self.assertEqual('revision',e.exception.intentos[0]['estado'])
+                self.assertTrue(omni.call_args[1]['exigente'])
+        with patch('sala_puntajes.leer',return_value={'etapas':{}}), \
+             patch('motores.escena_omni.producir_hablada',return_value=('h.mp4',{'pegas':['copió el letrero de la lámina']})) as omni:
+            ruta,motor,extra=a.escena(con(2),self.r,self.rows,{},'/tmp',[])
+        self.assertFalse(omni.call_args[1]['exigente'],'el tercer intento ya no exige')
+        self.assertEqual(('h.mp4',['copió el letrero de la lámina']),(ruta,extra['pegas']))
+        # una toma por repetir no es un motor que falla: no lo saca de la selección
+        cola=[dict(etapa='escena',evidencia={'intentos_motores':[{'motor':'omni_flash','estado':'revision','ts':__import__('time').time()}]*5})]
+        with patch('sala_puntajes.leer',return_value={'etapas':{}}):
+            self.assertIn('omni_flash',a.candidatos('escena',{'id':'x'},self.r,self.rows,cola)[0])
     def test_una_evidencia_en_texto_no_es_hablada_ni_tumba(self):
         for ev in ('{"voz": "integrada"}', None, ['voz'], {}):
             self.assertFalse(a.hablada({'id':'x','evidencia':ev}))
@@ -170,7 +193,7 @@ class EscenaHabladaTests(unittest.TestCase):
         self.assertEqual(1.0,o.parecido('cuantas versiones caben en una sobremesa','¿Cuántas versiones caben en una sobremesa?'))
         self.assertLess(o.parecido('hola mundo','¿Cuántas versiones caben en una sobremesa?'),o.PARECIDO_MINIMO)
         lam={'ve':'Una familia en la mesa.','dice':'Hola a todos.'}; nota={'escalera_video_direccion':'Voz de mujer.'}
-        propio={'referencia':('ONLY a reference','No on-screen text','never a still photo with a zoom'),
+        propio={'referencia':('ONLY a reference','No on-screen text','never a still photo with a zoom','Do not reproduce any of that text'),
                 'primer_cuadro':('first frame','caption text printed on the image stays'),
                 'bandas':('first frame','blurred areas above and below')}
         for modo in o.MODOS:
@@ -246,6 +269,12 @@ class EscenaHabladaTests(unittest.TestCase):
             with patch.object(o,'generar',return_value=con_voz), patch.object(o,'oir',return_value={'transcripcion':'otra cosa distinta'}):
                 with self.assertRaises(MotorError) as e:o.producir_hablada(self.t,{},{},tmp)
                 self.assertIn('no dijo la frase',str(e.exception))
+            fija={'transcripcion':'hola a todos','movimiento_real':False,'texto_en_pantalla':True}
+            with patch.object(o,'generar',return_value=con_voz), patch.object(o,'oir',return_value=fija):
+                self.assertEqual(['salió como imagen fija con voz encima','copió el letrero de la lámina'],
+                                 o.producir_hablada(self.t,{},{},tmp)[1]['pegas'],'sin exigir, pasa con sus pegas anotadas')
+                with self.assertRaises(MotorError) as e:o.producir_hablada(self.t,{},{},tmp,exigente=True)
+                self.assertTrue(e.exception.revision and e.exception.intermitente); self.assertIn('se repite',str(e.exception))
 
 
 class PruebaHabladaTests(unittest.TestCase):

@@ -118,18 +118,23 @@ def escena_hablada(trabajo, reglas, filas, cat, salida, cola, reservar=None):
         raise MotorError('video con voz integrada: Omni no está disponible ahora (tope del día, cuota '
                          'o motor apagado); espera sin gastar', intermitente=True)
     from motores import escena_omni
+    # «revision» es una toma que salió pero conviene repetir (imagen fija, letrero copiado): cuenta
+    # para el tope de intentos de la lámina, no para el corte de un motor que falla (candidatos).
     previos = sum(1 for i in (trabajo['evidencia'].get('intentos_motores') or [])
-                  if isinstance(i, dict) and i.get('motor') == 'omni_flash' and i.get('estado') == 'fallo')
+                  if isinstance(i, dict) and i.get('motor') == 'omni_flash' and i.get('estado') in ('fallo', 'revision'))
+    ultimo = previos + 1 >= HABLADA_INTENTOS
     try:
         if reservar:
             reservar('omni_flash')
         cuadro = str(trabajo['evidencia'].get('cuadro') or CUADRO_SIN_ANOTAR)
-        ruta, datos = escena_omni.producir_hablada(trabajo, reglas, cat, salida, cuadro)
+        # Exigente en los primeros intentos; en el último se acepta la toma con sus pegas anotadas
+        # (ya dijo la frase): el editor decide, y la pieza no se queda sin video por una pega.
+        ruta, datos = escena_omni.producir_hablada(trabajo, reglas, cat, salida, cuadro, exigente=not ultimo)
     except MotorError as error:
         cuota = bool(getattr(error, 'esperar', False))
-        nuevo = MotorError(str(error), intermitente=cuota or (error.intermitente and previos + 1 < HABLADA_INTENTOS))
-        nuevo.intentos = [{'motor': 'omni_flash', 'estado': 'cuota' if cuota else 'fallo',
-                           'razon': str(error), 'ts': time.time()}]
+        estado = 'cuota' if cuota else 'revision' if getattr(error, 'revision', False) else 'fallo'
+        nuevo = MotorError(str(error), intermitente=cuota or (error.intermitente and not ultimo))
+        nuevo.intentos = [{'motor': 'omni_flash', 'estado': estado, 'razon': str(error), 'ts': time.time()}]
         raise nuevo
     return ruta, 'omni_flash', dict(datos, formato='video_hablado', generativa=True, voz='integrada',
         seleccion=motivo, intentos_motores=[{'motor': 'omni_flash', 'estado': 'hecho', 'ts': time.time()}],
