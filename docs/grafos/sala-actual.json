@@ -97,8 +97,8 @@
   },
   {
    "id": "gas",
-   "label": "Apps Script /exec (v84)",
-   "norm_label": "apps script /exec (v84)",
+   "label": "Apps Script /exec (v85)",
+   "norm_label": "apps script /exec (v85)",
    "community": 2,
    "community_name": "Sheet + Apps Script",
    "file_type": "doc",
@@ -736,9 +736,9 @@
    "source_location": "sala-actual"
   },
   {
-   "id": "f_ajustes",
-   "label": "PENDIENTE · escalera y video no tienen botón en Ajustes",
-   "norm_label": "pendiente · escalera y video no tienen botón en ajustes",
+   "id": "f_main",
+   "label": "FALLA · un cambio de código durante una corrida de la mesa la tumba («main avanzó»): 30 min perdidos",
+   "norm_label": "falla · un cambio de código durante una corrida de la mesa la tumba («main avanzó»): 30 min perdidos",
    "community": 8,
    "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
    "file_type": "doc",
@@ -746,9 +746,9 @@
    "source_location": "sala-actual"
   },
   {
-   "id": "f_main",
-   "label": "FALLA · un cambio de código durante una corrida de la mesa la tumba («main avanzó»): 30 min perdidos",
-   "norm_label": "falla · un cambio de código durante una corrida de la mesa la tumba («main avanzó»): 30 min perdidos",
+   "id": "f_turnos",
+   "label": "FALLA · filas viejas de la COLA contaban como «empezadas»: entraron 5 carruseles a video en vez de 2 (arreglado)",
+   "norm_label": "falla · filas viejas de la cola contaban como «empezadas»: entraron 5 carruseles a video en vez de 2 (arreglado)",
    "community": 8,
    "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
    "file_type": "doc",
@@ -939,15 +939,6 @@
    "source_file": "docs/grafos/construir.py"
   },
   {
-   "source": "ajustes_ui",
-   "target": "f_ajustes",
-   "relation": "le faltan",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
    "source": "gas",
    "target": "f_espejo_gas",
    "relation": "padece",
@@ -1086,6 +1077,15 @@
    "source": "cola",
    "target": "d_turno",
    "relation": "cuenta lo que va en curso",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_turno",
+   "target": "f_turnos",
+   "relation": "contaba mal",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,

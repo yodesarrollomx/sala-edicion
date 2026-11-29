@@ -174,14 +174,18 @@ def sube_a_video(tira, reglas, paquetes):
 
 
 def limitar_escalera(nuevos, cola, subidas, tope):
-    """A lo más `tope` carruseles de la escalera con video sin terminar a la vez. Lo que ya
-    empezó termina; lo nuevo espera su turno (no se pierde: la siguiente corrida lo vuelve a
-    planear). Devuelve (trabajos que sí se encolan, familias que esperan)."""
+    """A lo más `tope` carruseles de la escalera con video sin terminar a la vez. Lo que tiene
+    trabajos abiertos termina; lo nuevo espera su turno (no se pierde: la siguiente corrida lo
+    vuelve a planear). Devuelve (trabajos que sí se encolan, familias que esperan).
+
+    «Empezado» es tener trabajos ABIERTOS hoy, no haber pasado alguna vez por la COLA: el
+    28-nov, en su primera corrida, tres piezas con filas viejas de octubre contaron como
+    empezadas y entraron cinco carruseles de golpe en vez de dos."""
     if not subidas:
         return nuevos, []
     de = lambda t: str(t.get('pieza') or '')
-    permitidas = {de(t) for t in cola if de(t) in subidas}
     abiertas = {de(t) for t in cola if de(t) in subidas and t.get('estado') in ('pendiente', 'corriendo')}
+    permitidas = set(abiertas)
     espera = []
     for t in nuevos:
         f = de(t)

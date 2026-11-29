@@ -218,14 +218,18 @@ class EscaleraVideoTests(unittest.TestCase):
     def test_a_lo_mas_dos_carruseles_a_la_vez_y_lo_empezado_termina(self):
         job = lambda pieza, etapa="escena", estado="pendiente": {"id": "%s:%s:1:aaaa" % (pieza, etapa), "pieza": pieza,
                                                                "etapa": etapa, "estado": estado}
-        nuevos = [job("a"), job("b"), job("c"), job("reel-natural"), job("empezada", "corte")]
-        cola = [job("empezada", "voz", "hecho"), job("otra", "escena", "pendiente")]
-        subidas = {"a", "b", "c", "empezada", "otra"}
+        nuevos = [job("a"), job("b"), job("c"), job("reel-natural"), job("en-curso", "corte"), job("vieja")]
+        cola = [job("en-curso", "voz", "pendiente"), job("vieja", "voz", "hecho")]
+        subidas = {"a", "b", "c", "en-curso", "vieja"}
         pasan, espera = planner.limitar_escalera(nuevos, cola, subidas, 2)
-        # «otra» ya ocupa un lugar; entra «a»; «b» y «c» esperan; lo empezado y lo que no es de la escalera pasan.
-        self.assertEqual([j["pieza"] for j in pasan], ["a", "reel-natural", "empezada"])
-        self.assertEqual(espera, ["b", "c"])
+        # «en-curso» ocupa un lugar y sigue; entra «a»; «b» y «c» esperan. Una pieza con filas viejas ya
+        # terminadas NO cuenta como empezada: espera su turno como cualquiera. Lo que no es de la escalera pasa.
+        self.assertEqual([j["pieza"] for j in pasan], ["a", "reel-natural", "en-curso"])
+        self.assertEqual(espera, ["b", "c", "vieja"])
         self.assertEqual(planner.limitar_escalera(nuevos, cola, set(), 2), (nuevos, []))
+        # con dos ya abiertas, nada nuevo entra
+        llena = [job("x", "voz", "pendiente"), job("y", "escena", "corriendo")]
+        self.assertEqual(planner.limitar_escalera([job("a")], llena, {"a", "x", "y"}, 2), ([], ["a"]))
 
 
 class MesaTests(unittest.TestCase):
