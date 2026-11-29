@@ -235,7 +235,7 @@ def escalera_activa(reglas):
     return str((reglas or {}).get('escalera_activa', '0')).strip().lower() in ('1', 'si', 'sí', 'true')
 
 
-def peldanos(tiras, expedientes, ideas, con_tira, hoy, tope=ESCALERA_POR_CORRIDA, video=False):
+def peldanos(tiras, expedientes, ideas, con_tira, hoy, tope=ESCALERA_POR_CORRIDA, video=False, vetado=None):
     """Las ideas que suben un peldaño: filas listas para IDEAS. No escribe ni llama a nadie.
 
     Sube la pieza cuyo formato tiene peldaño siguiente y que ya tiene paquete (todas sus láminas
@@ -273,6 +273,14 @@ def peldanos(tiras, expedientes, ideas, con_tira, hoy, tope=ESCALERA_POR_CORRIDA
                                 'La misma idea de la lámina ya aprobada, contada en cinco como historieta: «%s»') % dice)[:200],
                     'formato': destino, 'estado': 'elegida', 'creada': hoy,
                     'nota': 'sube por la escalera desde %s' % s})
+        # 28-nov-2026: la cita de una lámina vieja traía una ubicación vetada y el Sheet rechazaba
+        # el envío ENTERO en cada corrida: ningún reel subía. Se cita sólo lo que pasa el veto.
+        if vetado and vetado(out[-1]):
+            out[-1]['bajada'] = ('La misma historieta ya aprobada, ahora en seis escenas para video.' if destino == 'Reel'
+                                 else 'La misma idea de la lámina ya aprobada, contada en cinco como historieta.')
+            if vetado(out[-1]):
+                out.pop()                             # el título mismo trae el veto: no sube
+                continue
         if len(out) >= max(0, tope):
             break
     return out
@@ -289,11 +297,19 @@ def subir_escalera(ideas, con_tira, hoy, simular, reglas=None):
         return []
     tiras = [_leer(TIRAS / (tid + '.json'), {}) for tid in (_leer(TIRAS / 'index.json', []) or [])]
     from sala_salida import video_en_pausa
-    nuevas = peldanos(tiras, expedientes, ideas, con_tira, hoy, video=not video_en_pausa(reglas or {}))
-    for n in nuevas:
+    from contenido_reglas import revisar
+    candidatas = peldanos(tiras, expedientes, ideas, con_tira, hoy, video=not video_en_pausa(reglas or {}),
+                          vetado=lambda fila: bool(revisar(fila, reglas or {}, 'ideas')))
+    nuevas = []
+    for n in candidatas:                              # una por una: un rechazo no detiene a las demás
+        try:
+            if not simular:
+                sala.post('ideas', forzar=1, filas=[n])
+        except sala.SalaError as e:
+            sala.avisar('· escalera: «%s» no subió (%s)' % (n['titulo'], sala.redactar(str(e))[:120]))
+            continue
+        nuevas.append(n)
         sala.avisar('· escalera: «%s» sube a %s' % (n['titulo'], n['formato']))
-    if nuevas and not simular:
-        sala.post('ideas', forzar=1, filas=nuevas)
     if not nuevas:
         sala.avisar('· escalera: ninguna lámina aprobada espera subir')
     return nuevas

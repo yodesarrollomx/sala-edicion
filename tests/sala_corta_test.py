@@ -204,5 +204,35 @@ class EscaleraVideo(unittest.TestCase):
                          [('mesa-vacia-reel', 'Reel', 'Mesa vacía · reel')])
         self.assertEqual(a.peldanos(tiras, exp, out, set(), 'h', video=True), [])
 
+
+class EscaleraVeto(unittest.TestCase):
+    def test_no_cita_lo_vetado_y_un_titulo_vetado_no_sube(self):
+        import sala_arranque as a
+        from contenido_reglas import revisar
+        vetado = lambda fila: bool(revisar(fila, {}, 'ideas'))
+        tiras = [{'pieza': 'Manos expertas', 'formato': 'Lámina', 'guion': [{'dice': 'Hecho en Hermosillo'}]},
+                 {'pieza': 'Orgullo de Sonora', 'formato': 'Lámina', 'guion': [{'dice': 'Tu terreno'}]},
+                 {'pieza': 'Limpia', 'formato': 'Lámina', 'guion': [{'dice': 'Tu terreno habla'}]}]
+        exp = {t['pieza']: {'paquete': {}} for t in tiras}
+        out = a.peldanos(tiras, exp, [], set(), 'h', tope=5, vetado=vetado)
+        self.assertEqual([o['id'] for o in out], ['manos-expertas-carrusel', 'limpia-carrusel'])
+        self.assertNotIn('Hermosillo', out[0]['bajada'])
+        self.assertIn('Tu terreno habla', out[1]['bajada'])
+
+
+class RelojSinChoques(unittest.TestCase):
+    """28-nov-2026: el consejo lanzaba mesa y arranque como dos corridas; comparten candado y la
+    segunda cancelaba a la primera cuando había otra en curso. Ahora es UNA corrida en fila."""
+
+    def test_el_consejo_lanza_una_sola_corrida_con_los_dos_en_fila(self):
+        consejo = (WORKFLOWS / 'sala-consejo.yml').read_text(encoding='utf-8')
+        self.assertIn('proceso=mesa-arranque', consejo)
+        self.assertNotIn('for proceso in mesa arranque', consejo)
+        puerta = (WORKFLOWS / 'sala-cada-hora.yml').read_text(encoding='utf-8')
+        self.assertIn('mesa-arranque]', puerta)
+        bloque = re.search(r'^  arranque-tras-mesa:\n(.*?)(?=^  \S|\Z)', puerta, flags=re.M | re.S).group(1)
+        self.assertIn('needs: mesa', bloque)
+        self.assertIn("inputs.proceso == 'mesa-arranque'", bloque)
+
 if __name__ == '__main__':
     unittest.main()

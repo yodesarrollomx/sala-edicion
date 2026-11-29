@@ -26,7 +26,7 @@ on:
       proceso:
         description: 'Qué correr ahora (cada proceso conserva además su propio botón)'
         type: choice
-        options: [maquinas, ejecutor, productor, chinches, al-dia, arranque, mesa]
+        options: [maquinas, ejecutor, productor, chinches, al-dia, arranque, mesa, mesa-arranque]
 
 permissions:
   contents: write
@@ -48,7 +48,7 @@ jobs:
     uses: ./.github/workflows/sala-productor.yml
     secrets: inherit
   mesa:
-    if: (github.event.schedule == '35 * * * *') || inputs.proceso == 'mesa'
+    if: (github.event.schedule == '35 * * * *') || inputs.proceso == 'mesa' || inputs.proceso == 'mesa-arranque'
     uses: ./.github/workflows/sala-mesa.yml
     secrets: inherit
   arranque:
@@ -56,6 +56,17 @@ jobs:
     uses: ./.github/workflows/sala-arranque.yml
     with:
       modo: arrancar      # sólo arrancar ideas elegidas; el semillero va aparte (y en pausa por REGLAS semillero_activo)
+    secrets: inherit
+  # 28-nov-2026 · El consejo lanzaba la mesa y el arranque como DOS corridas. Comparten candado
+  # (grupo sala-mesa) y GitHub sólo guarda UNA en espera por grupo: si había otra en curso, el
+  # arranque que llegaba 2 s después cancelaba a la mesa (medido: 21:37Z y 03:33Z). Con
+  # proceso «mesa-arranque» van en la misma corrida, uno tras otro.
+  arranque-tras-mesa:
+    needs: mesa
+    if: always() && inputs.proceso == 'mesa-arranque'
+    uses: ./.github/workflows/sala-arranque.yml
+    with:
+      modo: arrancar
     secrets: inherit
   chinches:
     if: (github.event.schedule == '45 * * * *') || inputs.proceso == 'chinches'

@@ -1,11 +1,11 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "Entrega de cortes: lo viejo sin carta vigente se salta en vez de tumbar la corrida. Salida: el expediente copia a Drive las láminas que sólo viven en Pages (el jurado de nube no alcanza Pages), para que las piezas completas no se queden esperando.",
+  "summary": "El consejo lanza mesa y arranque en UNA corrida en fila (dos corridas se cancelaban entre sí por el candado compartido). La escalera ya no cita texto con ubicación vetada ni deja que un rechazo frene a las demás. Grafo de proceso de la Sala rehecho con el sistema del 28-nov.",
   "components": [
     "SYS-SALA",
     "SVC-SALA-PRODUCTOR",
-    "EXT-MOTORES-MEDIA"
+    "EXT-ACTIONS"
   ],
   "tests": [
     "python3 -m unittest discover -s tests -p '*_test.py'",

@@ -112,7 +112,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           R: ${{ github.repository }}
         run: |
-          for proceso in mesa arranque; do
-            gh workflow run sala-cada-hora.yml -R "$R" --ref main -f proceso="$proceso" \
-              || echo "::warning::no se pudo lanzar $proceso; lo recoge el horario"
-          done
+          # Una sola corrida, mesa y luego arranque: dos corridas se cancelaban entre sí (28-nov).
+          gh workflow run sala-cada-hora.yml -R "$R" --ref main -f proceso=mesa-arranque \
+            || echo "::warning::no se pudo lanzar mesa y arranque; lo recoge el horario"
