@@ -19,8 +19,8 @@ DEST = ROOT / "datos" / "revision.json"
 # horario se declara '' y 0 corridas, y la Sala los enseña como «Sólo a mano».
 ROUTINES = [
     ("plan", "Atribución de Plan", "Cada hora", 24, "25 * * * *"),
-    ("productor", "Productor", "Sólo a mano (video en pausa desde el 9-nov-2026)", 0, ""),
-    ("ejecutor", "Voz, escena y corte", "Sólo a mano (video en pausa desde el 9-nov-2026)", 0, ""),
+    ("productor", "Productor", "Cada 20 minutos", 72, "10,30,50 * * * *"),
+    ("ejecutor", "Voz, escena y corte", "Cada dos horas y al recibir trabajo", 12, "20 */2 * * *"),
     ("mesa", "Mesa de edición", "Cada hora y a las 05:40", 25, "35 * * * *; 40 12 * * *"),
     ("arranque", "Ideas elegidas", "Cada hora y a las 05:50 (el generador de ideas va por REGLAS semillero_activo)", 25, "5 * * * *; 50 12 * * *"),
     ("chinches", "Encargos", "Cada hora", 24, "45 * * * *"),
