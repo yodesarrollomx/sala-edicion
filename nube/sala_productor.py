@@ -135,15 +135,86 @@ def marcas_de(dia, pid):
     return ((dec.get(pid) or {}).get('laminas')) or []
 
 
-def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True):
+# ── la escalera, tercer peldaño (28-nov-2026) ───────────────────────────────────────────────
+# Dirección: «todo sigue desde la misma semilla» y que el video sea «la historieta animada».
+# Un carrusel aprobado y ya empacado sube a video con SUS MISMAS imágenes: el productor abre la
+# escena y la voz de cada lámina aprobada y, al final, el corte. No se escribe otro guion ni se
+# generan imágenes nuevas. Lo gobiernan REGLAS `escalera_activa` y `nube_ejecuta_etapas`
+# (con escena y corte), y `escalera_video_a_la_vez` limita cuántos carruseles van a la vez.
+FORMATOS_CARRUSEL = {'carrusel'}
+ESCALERA_VIDEO_A_LA_VEZ = 2
+
+
+def escalera_video(reglas):
+    reglas = reglas or {}
+    activa = str(reglas.get('escalera_activa', '0')).strip().lower() in ('1', 'si', 'sí', 'true')
+    etapas = {x.strip() for x in str(reglas.get('nube_ejecuta_etapas') or '').split(',') if x.strip()}
+    return activa and {'escena', 'corte'} <= etapas
+
+
+def paquetes_del_monton(leer=None):
+    """Nombres de las piezas con paquete armado. Sin lectura confiable se lanza la excepción: quien
+    llama decide no subir nada a ciegas (INVIOLABLE 4)."""
+    if leer is None:
+        from sala_salida import leer_expedientes as leer
+    return {str(nombre).strip() for nombre, e in (leer() or {}).items()
+            if isinstance(e, dict) and isinstance(e.get('paquete'), dict)}
+
+
+def sube_a_video(tira, reglas, paquetes):
+    """¿Este carrusel ya puede animarse? Aprobado y empacado, con guion en lista (uno heredado
+    en texto nunca abre corte: animarlo sería trabajo que no llega a ningún lado)."""
+    if not escalera_video(reglas) or not isinstance(tira, dict):
+        return False
+    if str(tira.get('formato') or '').strip().lower() not in FORMATOS_CARRUSEL:
+        return False
+    if not isinstance(tira.get('guion'), list):
+        return False
+    return str(tira.get('pieza') or '').strip() in (paquetes or ())
+
+
+def limitar_escalera(nuevos, cola, subidas, tope):
+    """A lo más `tope` carruseles de la escalera con video sin terminar a la vez. Lo que ya
+    empezó termina; lo nuevo espera su turno (no se pierde: la siguiente corrida lo vuelve a
+    planear). Devuelve (trabajos que sí se encolan, familias que esperan)."""
+    if not subidas:
+        return nuevos, []
+    de = lambda t: str(t.get('pieza') or '')
+    permitidas = {de(t) for t in cola if de(t) in subidas}
+    abiertas = {de(t) for t in cola if de(t) in subidas and t.get('estado') in ('pendiente', 'corriendo')}
+    espera = []
+    for t in nuevos:
+        f = de(t)
+        if f not in subidas or f in permitidas or f in espera:
+            continue
+        if len(abiertas) < tope:
+            permitidas.add(f)
+            abiertas.add(f)
+        else:
+            espera.append(f)
+    return [t for t in nuevos if de(t) not in espera], espera
+
+
+def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True, paquetes=None, subidas=None):
     """Devuelve (trabajos_nuevos, bitácora_de_lo_decidido). `cat` es el catálogo ya cargado
-    (sala_catalogo.cargar()) — se pasa una vez para no releerlo por cada lámina."""
+    (sala_catalogo.cargar()) — se pasa una vez para no releerlo por cada lámina.
+
+    `paquetes` son los nombres de las piezas ya empacadas (para la escalera); si no se pasan y la
+    escalera a video está encendida se leen aquí, igual para quien planea y para quien entrega.
+    `subidas`, si se pasa un conjunto, recibe las familias que suben por la escalera."""
     piezas_txt, _ = regla(reglas, 'productor_piezas')
     vigiladas = [x.strip() for x in str(piezas_txt or '').split(',') if x.strip()]
     prospectos = entero(regla(reglas, 'prospectos_por_rechazo')[0], 2)
 
     ya = {t.get('id') for t in cola}
     nuevos, diario = [], []
+    if paquetes is None and escalera_video(reglas):
+        try:
+            paquetes = paquetes_del_monton()
+        except Exception as e:                       # noqa: BLE001 — sin lectura no sube nada a ciegas
+            paquetes = set()
+            diario.append('escalera: no pude leer el montón (%s); ningún carrusel sube a video a ciegas'
+                          % type(e).__name__)
     from sala_vigencia import publicada, registro_publicadas
     publicadas = registro_publicadas()
 
@@ -172,8 +243,12 @@ def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True):
                 diario.append('propuesta sin toma/identidad confirmada; no se encola')
                 continue
             if not produccion.es_video(tira):
-                diario.append('formato de imágenes: continúa en Mesa, sin trabajos de video')
-                continue
+                if not sube_a_video(tira, reglas, paquetes):
+                    diario.append('formato de imágenes: continúa en Mesa, sin trabajos de video')
+                    continue
+                if subidas is not None:
+                    subidas.add(familia)
+                diario.append('escalera: el carrusel %s ya está aprobado y empacado; sube a video con sus mismas imágenes' % familia)
         estados = []
 
         for i, lam in enumerate(laminas):
@@ -305,7 +380,7 @@ def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True):
 
     if incluir_revisiones and reglas.get('video_revision_piezas'):
         from revision_video import planear as planear_revisiones
-        base, _ = planear(dia, [], reglas, cat, incluir_revisiones=False)
+        base, _ = planear(dia, [], reglas, cat, incluir_revisiones=False, paquetes=paquetes if paquetes is not None else set())
         revisiones, notas_revision = planear_revisiones(dia, cola, reglas, cat, base)
         nuevos.extend(revisiones)
         diario.extend(notas_revision)
@@ -391,11 +466,16 @@ def main():
                 % (resumen_fuente.get('alcance', 'no_confirmado'), resumen_fuente.get('cuenta_historial', 'no_confirmada'),
                    *tuple(resumen_fuente.get(k, 0) for k in
                           ('visibles', 'recuperadas', 'fuentes_sin_acreditar', 'si', 'no'))))
-    nuevos, diario = planear(dia, cola, reglas, cat)
+    subidas = set()
+    nuevos, diario = planear(dia, cola, reglas, cat, subidas=subidas)
     sala.avisar('día %s · %d propuesta(s) · COLA con %d trabajo(s)'
                 % (dia.get('fecha'), len(dia.get('propuestas') or []), len(cola)))
     for linea in diario:
         sala.avisar('   · %s' % linea)
+    nuevos, en_espera = limitar_escalera(nuevos, cola, subidas,
+                                         max(1, entero(reglas.get('escalera_video_a_la_vez'), ESCALERA_VIDEO_A_LA_VEZ)))
+    for f in en_espera:
+        sala.avisar('   · escalera: %s espera su turno para video (REGLAS escalera_video_a_la_vez)' % f)
 
     if not nuevos:
         sala.avisar('✓ sin trabajos nuevos para las fuentes vigentes; revisar correcciones y compuertas en Mesa.')

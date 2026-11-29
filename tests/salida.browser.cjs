@@ -654,6 +654,12 @@ async function libro(base,width){
    await page.waitForFunction(()=>document.querySelector('#ajReglas [data-aj="consejo_tope_vueltas"][data-val="4"]'),null,{timeout:15000});
    assert.equal(JSON.stringify(writes[1].set),'{"consejo_tope_vueltas":"3"}');
    assert.match(await page.locator('#ajReglas').innerText(),/Después de 3 vueltas rehaciendo una imagen/);
+   // la escalera y el video también se cambian con un toque (28-nov)
+   assert.equal(await boton('escalera_activa','0').getAttribute('aria-pressed'),'true','sin la regla, apagada');
+   await boton('nube_ejecuta_etapas','voz,escena,corte,prospecto').click();
+   await page.waitForFunction(()=>document.querySelector('#ajReglas [data-aj="nube_ejecuta_etapas"][data-val="prospecto"]:not([disabled])'),null,{timeout:15000});
+   assert.equal(JSON.stringify(writes[2].set),'{"nube_ejecuta_etapas":"voz,escena,corte,prospecto"}');
+   assert.match(await page.locator('#ajReglas').innerText(),/Encendido: la nube produce voces, escenas y cortes/);
    // un backend que todavía no acepta al editor: se dice y NO se da por cambiado
    modo.regla='viejo';await boton('semillero_activo','0').click();
    await page.waitForFunction(()=>/todavía no se puede cambiar desde aquí/.test(document.querySelector('#ajReglasAviso').textContent),null,{timeout:15000});

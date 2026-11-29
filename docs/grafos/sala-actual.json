@@ -517,8 +517,8 @@
   },
   {
    "id": "d_peldano",
-   "label": "¿La pieza ya tiene paquete? Lámina → carrusel → reel",
-   "norm_label": "¿la pieza ya tiene paquete? lámina → carrusel → reel",
+   "label": "¿La pieza ya tiene paquete? Lámina → carrusel → video",
+   "norm_label": "¿la pieza ya tiene paquete? lámina → carrusel → video",
    "community": 7,
    "community_name": "Decisiones lógicas",
    "file_type": "doc",
@@ -619,6 +619,16 @@
    "id": "d_fuente",
    "label": "¿La carta fuente del corte sigue en la mesa? Si no, se salta",
    "norm_label": "¿la carta fuente del corte sigue en la mesa? si no, se salta",
+   "community": 7,
+   "community_name": "Decisiones lógicas",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "d_turno",
+   "label": "¿Hay menos de 2 carruseles en video a la vez? Lo demás espera su turno",
+   "norm_label": "¿hay menos de 2 carruseles en video a la vez? lo demás espera su turno",
    "community": 7,
    "community_name": "Decisiones lógicas",
    "file_type": "doc",
@@ -736,9 +746,9 @@
    "source_location": "sala-actual"
   },
   {
-   "id": "f_reel",
-   "label": "PENDIENTE · el reel rehace imágenes en vez de animar las del carrusel aprobado",
-   "norm_label": "pendiente · el reel rehace imágenes en vez de animar las del carrusel aprobado",
+   "id": "f_main",
+   "label": "FALLA · un cambio de código durante una corrida de la mesa la tumba («main avanzó»): 30 min perdidos",
+   "norm_label": "falla · un cambio de código durante una corrida de la mesa la tumba («main avanzó»): 30 min perdidos",
    "community": 8,
    "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
    "file_type": "doc",
@@ -1030,16 +1040,7 @@
   {
    "source": "escalera",
    "target": "ideas",
-   "relation": "anota <slug>-carrusel / -reel como elegida",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "d_video",
-   "target": "escalera",
-   "relation": "sí: permite carrusel → reel",
+   "relation": "anota <slug>-carrusel como elegida",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,
@@ -1049,6 +1050,42 @@
    "source": "reglas",
    "target": "d_video",
    "relation": "nube_ejecuta_etapas",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_peldano",
+   "target": "d_turno",
+   "relation": "carrusel empacado y video encendido",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_video",
+   "target": "d_turno",
+   "relation": "sí",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_turno",
+   "target": "productor",
+   "relation": "sí: anima sus MISMAS imágenes",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "cola",
+   "target": "d_turno",
+   "relation": "cuenta lo que va en curso",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,
@@ -1073,9 +1110,9 @@
    "source_file": "docs/grafos/construir.py"
   },
   {
-   "source": "escalera",
-   "target": "f_reel",
-   "relation": "limitación",
+   "source": "mesa",
+   "target": "f_main",
+   "relation": "se cae si pasa",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,
@@ -1579,7 +1616,7 @@
   {
    "source": "d_completa",
    "target": "productor",
-   "relation": "reel con láminas aprobadas",
+   "relation": "pieza de video con láminas aprobadas",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,

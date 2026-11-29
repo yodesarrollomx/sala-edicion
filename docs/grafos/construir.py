@@ -47,7 +47,7 @@ ACTUAL = {
   ('drive_prod', 'Drive · producidos (voces, escenas, cortes)', 6),
   ('d_rol', '¿Qué rol tiene la llave? Editor decide; agente no', 7),
   ('d_monton', '¿El montón tiene menos de 8 listas? Sólo entonces hay ideas nuevas', 7),
-  ('d_peldano', '¿La pieza ya tiene paquete? Lámina → carrusel → reel', 7),
+  ('d_peldano', '¿La pieza ya tiene paquete? Lámina → carrusel → video', 7),
   ('d_video', '¿nube_ejecuta_etapas trae escena y corte? (video encendido)', 7),
   ('d_sitio', '¿El sitio público trae el código actual? Si no, no se monta', 7),
   ('d_editor', '¿Un editor ya decidió la carta? Entonces el consejo no la juzga', 7),
@@ -58,6 +58,7 @@ ACTUAL = {
   ('d_cambio', '¿Pidieron cambio a una pieza lista? Se queda en el montón «en espera»', 7),
   ('d_completa', '¿Todas las láminas aprobadas? Pasa a salida', 7),
   ('d_fuente', '¿La carta fuente del corte sigue en la mesa? Si no, se salta', 7),
+  ('d_turno', '¿Hay menos de 2 carruseles en video a la vez? Lo demás espera su turno', 7),
   ('f_choque', 'FALLA · mesa y arranque lanzados aparte: el segundo cancela al primero (arreglado 28-nov, por estrenar)', 8),
   ('f_veto', 'FALLA · una cita con ubicación vetada frenaba TODOS los reels (arreglado 28-nov, por estrenar)', 8),
   ('f_pages_jurado', 'FALLA · el jurado no alcanza Pages: de 3 piezas salía 1 (copia a Drive, por estrenar)', 8),
@@ -69,7 +70,7 @@ ACTUAL = {
   ('f_reloj', 'RIESGO · los horarios de GitHub llegan ~4 veces al día', 8),
   ('f_vigia', 'RIESGO · el Vigía sólo mira la mesa, no el consejo ni el video', 8),
   ('f_ajustes', 'PENDIENTE · escalera y video no tienen botón en Ajustes', 8),
-  ('f_reel', 'PENDIENTE · el reel rehace imágenes en vez de animar las del carrusel aprobado', 8),
+  ('f_main', 'FALLA · un cambio de código durante una corrida de la mesa la tumba («main avanzó»): 30 min perdidos', 8),
   ('f_espejo_gas', 'RIESGO · el Apps Script vivo va delante de su copia en el repositorio', 8),
  ],
  'flechas': [
@@ -85,9 +86,10 @@ ACTUAL = {
   ('d_monton', 'semillero', 'sí: propone'), ('semillero', 'gemini', 'pide ideas'), ('semillero', 'ideas', 'anota propuestas (Lámina)'),
   ('alejandro', 'ideas', 'elige la idea'), ('ideas', 'arranque', 'ideas elegidas'),
   # 2 · la escalera
-  ('expedientes', 'd_peldano', 'paquetes'), ('d_peldano', 'escalera', 'sí: sube'), ('escalera', 'ideas', 'anota <slug>-carrusel / -reel como elegida'),
-  ('d_video', 'escalera', 'sí: permite carrusel → reel'), ('reglas', 'd_video', 'nube_ejecuta_etapas'),
-  ('escalera', 'f_veto', 'se atoró aquí'), ('escalera', 'f_cupo', 'multiplica'), ('escalera', 'f_reel', 'limitación'),
+  ('expedientes', 'd_peldano', 'paquetes'), ('d_peldano', 'escalera', 'sí: sube'), ('escalera', 'ideas', 'anota <slug>-carrusel como elegida'),
+  ('reglas', 'd_video', 'nube_ejecuta_etapas'), ('d_peldano', 'd_turno', 'carrusel empacado y video encendido'),
+  ('d_video', 'd_turno', 'sí'), ('d_turno', 'productor', 'sí: anima sus MISMAS imágenes'), ('cola', 'd_turno', 'cuenta lo que va en curso'),
+  ('escalera', 'f_veto', 'se atoró aquí'), ('escalera', 'f_cupo', 'multiplica'), ('mesa', 'f_main', 'se cae si pasa'),
   # 3 · arranque y mesa
   ('arranque', 'gemini', 'pide guion'), ('arranque', 'imagen', 'lámina 1, dos tomas'), ('arranque', 'd_sitio', 'antes de montar'),
   ('mesa', 'imagen', 'hace las demás y rehace los «no»'), ('mesa', 'gemini', 'traduce la nota a instrucción'),
@@ -115,7 +117,7 @@ ACTUAL = {
   ('consejo_wf', 'salida', 'valida el texto'), ('salida', 'listas', 'imágenes en orden + texto'), ('salida', 'expedientes', 'anota el paquete'),
   ('expedientes', 'te_toca', 'el montón'), ('te_toca', 'alejandro', 'publica él y marca «Ya la publiqué»'),
   # 7 · video
-  ('d_completa', 'productor', 'reel con láminas aprobadas'), ('productor', 'cola', 'encola voz, escena y corte'),
+  ('d_completa', 'productor', 'pieza de video con láminas aprobadas'), ('productor', 'cola', 'encola voz, escena y corte'),
   ('cola', 'ejecutor', 'trabajos'), ('d_video', 'ejecutor', 'sí: ejecuta'), ('ejecutor', 'gemini', 'voz'), ('ejecutor', 'wan', 'escena'),
   ('ejecutor', 'ffmpeg', 'corte'), ('ejecutor', 'drive_prod', 'guarda'), ('ejecutor', 'entrega', 'al terminar'),
   ('entrega', 'd_fuente', 'por cada corte'), ('d_fuente', 'propuestas', 'sí: monta el corte para revisar'),

@@ -50,3 +50,18 @@ test('lector y consejo no editan; el agente sigue editando cualquier regla como 
   assert.equal(b.valor('imagen_motores'),'cloudflare,gemini');assert.equal(b.valor('consejo_tope_vueltas'),'99');
   assert.deepEqual(b.bitacora,[['Reglas editadas: imagen_motores, consejo_tope_vueltas','']]);
 });
+test('la escalera y el video también se cambian desde Ajustes, sólo con sus valores (28-nov)',()=>{
+  const b=backend();
+  assert.deepEqual(b.poner('k-editor',{escalera_activa:'1'}),{ok:true,editadas:1});
+  assert.deepEqual(b.poner('k-sayri',{nube_ejecuta_etapas:'voz,escena,corte,prospecto'}),{ok:true,editadas:1});
+  assert.equal(b.valor('nube_ejecuta_etapas'),'voz,escena,corte,prospecto');
+  assert.deepEqual(b.poner('k-editor',{nube_ejecuta_etapas:'prospecto'}),{ok:true,editadas:1});
+  assert.equal(b.valor('nube_ejecuta_etapas'),'prospecto','en pausa');
+  assert.deepEqual(b.poner('k-editor',{escalera_video_a_la_vez:'5'}),{ok:true,editadas:1});
+  for(const set of [{nube_ejecuta_etapas:'escena'},{nube_ejecuta_etapas:''},{nube_ejecuta_etapas:'voz,escena,corte,prospecto,otro'},
+    {escalera_activa:'2'},{escalera_video_a_la_vez:'0'},{escalera_video_a_la_vez:'6'}]){
+    const c=backend(), antes=JSON.stringify(c.filas);
+    assert.deepEqual(c.poner('k-editor',set),{error:'ese ajuste no se cambia desde la Sala'},JSON.stringify(set));
+    assert.equal(JSON.stringify(c.filas),antes);
+  }
+});

@@ -143,8 +143,10 @@ modificar y cambiar el comportamiento», y que cualquiera lo sepa usar.
 - **Qué se puede cambiar desde la Sala:** la lista cerrada `AJUSTES_EDITOR_` de `gas/Code.gs`, con su rango:
   `semillero_activo`, `semillero_minimo_monton` (0–30), `consejo_activo`, `consejo_tope_vueltas` (0–5),
   `consejo_nube_cartas` (1–20), `imagen_recibo_caduca_horas` (0–72), `cambio_en_monton`
-  (fuera, espera, publicable), `salida_activa`, `salida_piezas_por_sesion` (1–10). Lo que gasta dinero o
-  cambia motores (video, historias, `imagen_motores`) **no** entra: sigue en la hoja.
+  (fuera, espera, publicable), `salida_activa`, `salida_piezas_por_sesion` (1–10) y, desde el 28-nov por la
+  noche (Dirección: «reactiva todo»), `escalera_activa`, `escalera_video_a_la_vez` (1–5) y `nube_ejecuta_etapas`
+  sólo con dos valores: `voz,escena,corte,prospecto` (video encendido) o `prospecto` (en pausa). Lo que
+  cambia motores o gasta por pieza (historias, `imagen_motores`) **no** entra: sigue en la hoja.
 - **Para agregar un ajuste:** una entrada en `AJUSTES_EDITOR_` (y publicar el Apps Script) y su renglón en
   `pintarReglasSala` de `index.html`. Sin las dos cosas, el botón contesta «todavía no se puede cambiar
   desde aquí» y no cambia nada.
@@ -162,8 +164,13 @@ Dirección: «todo sigue desde la misma semilla». Antes cada idea nacía con un
 2. **La lámina aprobada sube a carrusel.** Cuando una pieza de una lámina ya tiene su paquete, el
    arranque anota en IDEAS la misma idea como carrusel (`<slug>-carrusel`, estado `elegida`,
    nota «sube por la escalera…») y la arranca: guion de cinco y lámina 1. A lo más 2 por corrida.
-3. **El carrusel aprobado sube a video** (reel de seis escenas, `<slug>-reel`) cuando el video está
-   encendido: REGLAS `nube_ejecuta_etapas` con `escena` y `corte`.
+3. **El carrusel aprobado sube a video con sus mismas imágenes** cuando el video está encendido
+   (REGLAS `nube_ejecuta_etapas` con `escena` y `corte`): el productor abre la escena y la voz de
+   cada lámina ya aprobada y, al final, el corte, que llega a la mesa como carta para revisar. No
+   se escribe otro guion ni se generan imágenes nuevas (`sala_productor.sube_a_video`). Sube el
+   carrusel que ya tiene paquete y guion en lista; a lo más `escalera_video_a_la_vez` (2) carruseles
+   con video sin terminar a la vez: lo empezado termina y lo demás espera su turno. Antes
+   (unas horas del 28-nov) este peldaño creaba una idea `<slug>-reel` con imágenes nuevas; se quitó.
 
 **Reactivación · 28-nov-2026 (Dirección: «reactiva todo»):** `nube_ejecuta_etapas` volvió a
 `voz,escena,corte,prospecto` y el productor y el ejecutor recuperaron su horario en
@@ -172,5 +179,6 @@ Para volver a pausar el video: `nube_ejecuta_etapas` = `prospecto`.
 
 No sube dos veces (si el peldaño ya existe en IDEAS o ya tiene tira, se salta) y sin lectura del
 montón no sube nada. Apagarla: `escalera_activa` = 0 (lo ya subido se queda). Código:
-`peldanos` y `subir_escalera` en `nube/sala_arranque.py`. Pendiente: su botón en la puerta Ajustes
-(hay que agregarla a `AJUSTES_EDITOR_` en el Apps Script vivo).
+`peldanos` y `subir_escalera` en `nube/sala_arranque.py`. Desde el 28-nov por la noche la escalera
+(`escalera_activa`), el video (`nube_ejecuta_etapas`: encendido o en pausa) y cuántos carruseles
+se animan a la vez (`escalera_video_a_la_vez`, 1–5) se cambian con un toque en la puerta Ajustes.

@@ -52,7 +52,8 @@ editor la lista cerrada `AJUSTES_EDITOR_` de `gas/Code.gs`. Reglas nuevas de ese
 Un comportamiento nuevo que Dirección pueda querer encender o apagar nace como REGLA y con su renglón ahí.
 
 **La escalera · 28-nov-2026 (pedida por Dirección):** toda semilla nace como lámina; la lámina aprobada
-sube a carrusel (la misma idea en cinco) y el carrusel a video (reel). REGLA `escalera_activa`;
+sube a carrusel (la misma idea en cinco) y el carrusel aprobado se anima con sus MISMAS imágenes
+(lo abre el productor; `escalera_video_a_la_vez` limita cuántos a la vez). REGLA `escalera_activa`;
 detalle en `docs/SALA-CORTA-20261109.md`, al final. No reintroducir formatos sorteados por idea.
 **Ese mismo día Dirección reactivó todo** («reactiva todo»): el video ya NO está en pausa
 (`nube_ejecuta_etapas` = `voz,escena,corte,prospecto`; productor y ejecutor con horario otra vez) y el
