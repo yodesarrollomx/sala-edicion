@@ -978,6 +978,11 @@ def expediente():
            'candados': [], 'cartas': [], 'omitidas': [], 'pendientes_en_mesa': 0}
     if doc['activo']:
         doc['candados'] = leer_candados()
+        try:
+            import sala_cambios
+            doc['criterio_editores'] = sala_cambios.criterio((sala.get('expedientes') or {}).get('expedientes'))
+        except Exception:                            # noqa: BLE001 · sin criterio se juzga igual
+            doc['criterio_editores'] = []
         cartas = cartas_pendientes(sala.get('dia', fresco='1'))
         tope = max(1, _entero(reglas, 'consejo_nube_cartas', 5))
         vueltas = tope_de_vueltas(reglas)

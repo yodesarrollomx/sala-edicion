@@ -81,6 +81,9 @@ vivo. Las actas son el guion que esa vista va a reproducir.
    cada toma (`tomas[].url`, públicas) y mirarla. `dice` es el texto escrito en esa toma.
    `nota_previa` y `notas_previas` son lo que los editores pidieron cambiar: la versión nueva tiene
    que atenderlo. `serie` es la pieza completa, para juzgar que se lea como una sola campaña.
+   `criterio_editores` (28-nov-2026) trae lo último que Alejandro y Sayri pidieron cambiar de
+   piezas ya aprobadas (hasta 12 notas, de EXPEDIENTES `cambio:<slug>`): si una lámina repite
+   justo eso, cuenta como nota de los editores sin cumplir.
 5. **Votar.** Por cada posición abierta:
    - elegir la toma que se pone a votación (la mejor) y anotarla en `tomas`;
    - votar como cada uno de los seis jueces de `jueces`, por separado y con su lente (la del

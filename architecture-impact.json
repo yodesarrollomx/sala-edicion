@@ -1,12 +1,13 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "Ajustes: el número y su unidad («8 piezas») se ven en un solo renglón (la regla general de .maq b los partía). Sólo estilo; ningún comportamiento cambia.",
+  "summary": "El expediente del consejo trae «criterio_editores»: las últimas órdenes de cambio de Alejandro y Sayri, para que el jurado aprenda de lo que ya pidieron. Sólo lectura; nadie decide ni escribe de más.",
   "components": [
-    "SYS-SALA"
+    "SYS-SALA",
+    "SVC-SALA-PRODUCTOR"
   ],
   "tests": [
-    "node tests/salida.browser.cjs (sin cambios de comportamiento)",
+    "python3 -m unittest discover -s tests -p '*_test.py'",
     "python3 nube/verificar.py",
     "verificar-impacto contra el atlas fijado."
   ],

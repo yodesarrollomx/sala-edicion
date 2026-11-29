@@ -558,5 +558,21 @@ class WorkflowTests(unittest.TestCase):
             self.assertIn("'%s'" % modo, donde.split("if __name__ == '__main__':", 1)[1])
 
 
+
+class CriterioDeEditores(unittest.TestCase):
+    def test_lo_mas_nuevo_primero_y_solo_ordenes_con_nota(self):
+        import sala_cambios as c
+        exp = {'cambio:a': {'pieza': 'A', 'tira': 't1', 'ordenes': [
+                   {'n': 1, 'nota': ' quita  el letrero ', 'cuando': '2026-11-10T10:00:00Z'},
+                   {'n': 2, 'nota': '', 'cuando': '2026-11-12T10:00:00Z'}, 'roto']},
+               'cambio:b': {'tira': 't2', 'ordenes': [{'n': 1, 'nota': 'x' * 400, 'cuando': '2026-11-12T09:00:00Z'}]},
+               'cambio:c': 'roto', 'otra': {'ordenes': [{'nota': 'no cuenta'}]}}
+        out = c.criterio(exp)
+        self.assertEqual([o['pieza'] for o in out], ['b', 'A'])
+        self.assertEqual(out[1]['nota'], 'quita el letrero')
+        self.assertEqual(len(out[0]['nota']), 300)
+        self.assertEqual(c.criterio(exp, tope=1)[0]['pieza'], 'b')
+        self.assertEqual(c.criterio(None), [])
+
 if __name__ == '__main__':
     unittest.main()
