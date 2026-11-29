@@ -71,6 +71,9 @@ ACTUAL = {
   ('f_vigia', 'RIESGO · el Vigía sólo mira la mesa, no el consejo ni el video', 8),
   ('f_main', 'FALLA · un cambio de código durante una corrida de la mesa la tumba («main avanzó»): 30 min perdidos', 8),
   ('f_turnos', 'FALLA · filas viejas de la COLA contaban como «empezadas»: entraron 5 carruseles a video en vez de 2 (arreglado)', 8),
+  ('f_veto_corte', 'FALLA · 4 carruseles viejos con una ubicación vetada en su guion: el corte los rechazó tras gastar 10 voces (arreglado: ya no suben)', 8),
+  ('f_voces', 'LÍMITE · 12 voces al día (MOTORES gemini_tts): alcanza para 2 carruseles diarios', 8),
+  ('f_entrega', 'RIESGO · entregar cortes y el ejecutor comparten candado: la entrega se cancela si el ejecutor se relanza', 8),
   ('f_espejo_gas', 'RIESGO · el Apps Script vivo va delante de su copia en el repositorio', 8),
  ],
  'flechas': [
@@ -88,7 +91,8 @@ ACTUAL = {
   # 2 · la escalera
   ('expedientes', 'd_peldano', 'paquetes'), ('d_peldano', 'escalera', 'sí: sube'), ('escalera', 'ideas', 'anota <slug>-carrusel como elegida'),
   ('reglas', 'd_video', 'nube_ejecuta_etapas'), ('d_peldano', 'd_turno', 'carrusel empacado y video encendido'),
-  ('d_video', 'd_turno', 'sí'), ('d_turno', 'productor', 'sí: anima sus MISMAS imágenes'), ('cola', 'd_turno', 'cuenta lo que va en curso'), ('d_turno', 'f_turnos', 'contaba mal'),
+  ('d_video', 'd_turno', 'sí'), ('d_turno', 'productor', 'sí: anima sus MISMAS imágenes'), ('cola', 'd_turno', 'cuenta lo que va en curso'), ('d_turno', 'f_turnos', 'contaba mal'), ('d_turno', 'f_veto_corte', 'subían sin revisar el veto'),
+  ('ejecutor', 'f_voces', 'topa'), ('entrega', 'f_entrega', 'se cancela'),
   ('escalera', 'f_veto', 'se atoró aquí'), ('escalera', 'f_cupo', 'multiplica'), ('mesa', 'f_main', 'se cae si pasa'),
   # 3 · arranque y mesa
   ('arranque', 'gemini', 'pide guion'), ('arranque', 'imagen', 'lámina 1, dos tomas'), ('arranque', 'd_sitio', 'antes de montar'),

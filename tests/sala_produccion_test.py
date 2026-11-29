@@ -203,6 +203,31 @@ class EscaleraVideoTests(unittest.TestCase):
         heredado["guion"] = "Guion de voz heredado"
         self.assertEqual(self.plan(heredado, self.ON, {"Pieza sintética"})[0], [])
 
+    def test_un_guion_con_ubicacion_vetada_no_sube_y_se_dice_por_que(self):
+        vetada = tira("Carrusel", count=1)
+        vetada["promesa"] = "El mejor terreno de Hermosillo"
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "laminas").mkdir()
+            (root / "laminas" / "b.png").write_bytes(b"imagen-B-sintetica")
+            retiradas = {}
+            with patch.object(planner, "tira_de", return_value=vetada), patch.object(planner, "RAIZ", root):
+                jobs, log = planner.planear(day([card()], {P: yes()}), [], self.ON, {},
+                                            paquetes={"Pieza sintética"}, retiradas=retiradas)
+        self.assertEqual(jobs, [])
+        self.assertIn("ubicación vetada", retiradas["pieza"])
+        self.assertTrue(any("no sube a video" in l for l in log))
+        self.assertNotIn("Hermosillo", " ".join(log) + retiradas["pieza"], "el motivo no repite el texto del guion")
+
+    def test_lo_pendiente_de_un_carrusel_que_ya_no_sube_se_cierra_sin_tocar_lo_demas(self):
+        fila = lambda pieza, etapa, estado: {"id": "%s:%s:1:aaaa" % (pieza, etapa), "pieza": pieza, "etapa": etapa, "estado": estado}
+        cola = [fila("vetada", "voz", "pendiente"), fila("vetada", "escena", "pendiente"), fila("vetada", "voz", "hecho"),
+                fila("vetada", "prospecto", "pendiente"), fila("buena", "voz", "pendiente"), fila("vetada", "corte", "fallo")]
+        out = planner.trabajos_a_retirar(cola, {"vetada": "su guion trae una ubicación vetada"})
+        self.assertEqual([x["id"] for x in out], ["vetada:voz:1:aaaa", "vetada:escena:1:aaaa"])
+        self.assertTrue(all(x["estado"] == "fallo" and x["bloqueado_por"].startswith("escalera: ") for x in out))
+        self.assertEqual(planner.trabajos_a_retirar(cola, {}), [])
+
     def test_sin_lectura_del_monton_nada_sube_a_ciegas(self):
         def roto():
             raise OSError("sin red")

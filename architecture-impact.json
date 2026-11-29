@@ -1,7 +1,7 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-ROAST-ROOM-20261107",
-  "summary": "Escalera a video: «empezado» es tener trabajos abiertos hoy, no haber pasado alguna vez por la COLA (en la primera corrida entraron cinco carruseles en vez de dos). Grafo al día: Ajustes ya trae escalera y video (Apps Script v85).",
+  "summary": "Escalera a video: el turno lo ocupa sólo lo que tiene trabajos abiertos; un carrusel con una ubicación vetada en su guion ya no sube (el corte lo rechazaba después de gastar voces) y lo que tuviera pendiente en la COLA se cierra. Prueba de tiempos robusta ante el ffmpeg de ubuntu-26.04. Grafo al día.",
   "components": [
     "SYS-SALA",
     "SVC-SALA-PRODUCTOR",

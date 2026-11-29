@@ -756,6 +756,36 @@
    "source_location": "sala-actual"
   },
   {
+   "id": "f_veto_corte",
+   "label": "FALLA · 4 carruseles viejos con una ubicación vetada en su guion: el corte los rechazó tras gastar 10 voces (arreglado: ya no suben)",
+   "norm_label": "falla · 4 carruseles viejos con una ubicación vetada en su guion: el corte los rechazó tras gastar 10 voces (arreglado: ya no suben)",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_voces",
+   "label": "LÍMITE · 12 voces al día (MOTORES gemini_tts): alcanza para 2 carruseles diarios",
+   "norm_label": "límite · 12 voces al día (motores gemini_tts): alcanza para 2 carruseles diarios",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_entrega",
+   "label": "RIESGO · entregar cortes y el ejecutor comparten candado: la entrega se cancela si el ejecutor se relanza",
+   "norm_label": "riesgo · entregar cortes y el ejecutor comparten candado: la entrega se cancela si el ejecutor se relanza",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
    "id": "f_espejo_gas",
    "label": "RIESGO · el Apps Script vivo va delante de su copia en el repositorio",
    "norm_label": "riesgo · el apps script vivo va delante de su copia en el repositorio",
@@ -1086,6 +1116,33 @@
    "source": "d_turno",
    "target": "f_turnos",
    "relation": "contaba mal",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_turno",
+   "target": "f_veto_corte",
+   "relation": "subían sin revisar el veto",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "ejecutor",
+   "target": "f_voces",
+   "relation": "topa",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "entrega",
+   "target": "f_entrega",
+   "relation": "se cancela",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,

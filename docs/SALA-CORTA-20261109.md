@@ -169,7 +169,11 @@ Dirección: «todo sigue desde la misma semilla». Antes cada idea nacía con un
    cada lámina ya aprobada y, al final, el corte, que llega a la mesa como carta para revisar. No
    se escribe otro guion ni se generan imágenes nuevas (`sala_productor.sube_a_video`). Sube el
    carrusel que ya tiene paquete y guion en lista; a lo más `escalera_video_a_la_vez` (2) carruseles
-   con video sin terminar a la vez: lo empezado termina y lo demás espera su turno. Antes
+   con video sin terminar a la vez: lo que tiene trabajos abiertos termina y lo demás espera su turno.
+   No sube el carrusel cuyo guion trae una ubicación vetada (el ejecutor valida la tira entera antes
+   de cortar y lo rechazaría): se dice en la bitácora del productor, hay que reescribir su guion, y
+   lo que ya tuviera pendiente en la COLA se cierra para no gastar voces. El tope real es el de voces:
+   MOTORES `gemini_tts` trae 12 al día, que alcanza para dos carruseles diarios. Antes
    (unas horas del 28-nov) este peldaño creaba una idea `<slug>-reel` con imágenes nuevas; se quitó.
 
 **Reactivación · 28-nov-2026 (Dirección: «reactiva todo»):** `nube_ejecuta_etapas` volvió a
