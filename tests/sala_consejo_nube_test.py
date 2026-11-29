@@ -574,5 +574,32 @@ class CriterioDeEditores(unittest.TestCase):
         self.assertEqual(c.criterio(exp, tope=1)[0]['pieza'], 'b')
         self.assertEqual(c.criterio(None), [])
 
+
+class EspejoDeSalida(unittest.TestCase):
+    def test_solo_lo_de_pages_se_copia_y_una_falla_no_detiene(self):
+        import sala_consejo as c
+        salida = {'pendientes': [{'laminas': [
+            {'n': 1, 'url': 'https://github.com/yodesarrollomx/sala-edicion/releases/download/x/a.png'},
+            {'n': 2, 'url': c.PAGES + 'laminas/x/L2-1.png'},
+            {'n': 3, 'url': c.PAGES + 'laminas/x/L3-1.jpg'},
+            {'n': 4, 'url': c.PAGES + 'laminas/x/rota.png'}]}]}
+        subidos = []
+
+        def bajar(url):
+            if 'rota' in url:
+                raise OSError('404')
+            return b'bytes'
+
+        def subir(nombre, datos):
+            subidos.append(nombre)
+            return 'id-%d' % len(subidos)
+        self.assertEqual(c.espejar_en_drive(salida, bajar, subir), 2)
+        lams = salida['pendientes'][0]['laminas']
+        self.assertNotIn('drive_id', lams[0])
+        self.assertEqual((lams[1]['drive_id'], lams[2]['drive_id']), ('id-1', 'id-2'))
+        self.assertNotIn('drive_id', lams[3])
+        self.assertTrue(subidos[0].endswith('.png') and subidos[1].endswith('.jpg'))
+        self.assertEqual(c.espejar_en_drive({}, bajar, subir), 0)
+
 if __name__ == '__main__':
     unittest.main()
