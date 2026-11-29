@@ -1,14 +1,12 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-ROAST-ROOM-20261107",
-  "summary": "Escalera, tercer peldaño: el carrusel aprobado y empacado se anima con sus MISMAS imágenes (el productor abre escena, voz y corte; a lo más escalera_video_a_la_vez a la vez) y se quita el peldaño que creaba un reel con guion e imágenes nuevas. Ajustes con un toque también para la escalera y el video: AJUSTES_EDITOR_ suma escalera_activa, escalera_video_a_la_vez (1–5) y nube_ejecuta_etapas con sólo dos valores (video encendido o en pausa).",
+  "summary": "Escalera a video: el turno lo ocupa sólo lo que tiene trabajos abiertos; un carrusel con una ubicación vetada en su guion ya no sube (el corte lo rechazaba después de gastar voces) y lo que tuviera pendiente en la COLA se cierra. Prueba de tiempos robusta ante el ffmpeg de ubuntu-26.04. Grafo al día. La mesa y el arranque pueden correr hasta 120 min: con el cupo gratuito de imágenes agotado, el motor lento hacía que se cortaran a los 70 justo antes de montar.",
   "components": [
     "SYS-SALA",
-    "GAS-SALA",
-    "SHEET-SALA",
-    "EXT-GMAIL",
     "SVC-SALA-PRODUCTOR",
-    "EXT-MOTORES-MEDIA"
+    "EXT-MOTORES-MEDIA",
+    "EXT-ACTIONS"
   ],
   "tests": [
     "node --test tests/ajustes-gas.test.cjs",

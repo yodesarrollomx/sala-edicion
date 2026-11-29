@@ -161,27 +161,56 @@ def paquetes_del_monton(leer=None):
             if isinstance(e, dict) and isinstance(e.get('paquete'), dict)}
 
 
-def sube_a_video(tira, reglas, paquetes):
-    """¿Este carrusel ya puede animarse? Aprobado y empacado, con guion en lista (uno heredado
-    en texto nunca abre corte: animarlo sería trabajo que no llega a ningún lado)."""
+def motivo_no_sube(tira, reglas, paquetes, cruda=None):
+    """'' si este carrusel ya puede animarse; si no, por qué. 'formato' quiere decir que no es
+    cosa de la escalera (no es carrusel, la escalera o el video están apagados, o aún no está
+    aprobado y empacado): sigue en Mesa como siempre.
+
+    Lo demás son carruseles ya empacados que NO deben gastar voces ni escenas porque su corte no
+    llegaría a ningún lado: guion heredado en texto (nunca abre corte) o un guion con una
+    ubicación vetada (el ejecutor valida la tira entera antes de cortar y lo rechaza: el 28-nov
+    cuatro carruseles viejos gastaron diez voces así). `cruda` es la tira como está guardada,
+    que es la que valida el ejecutor."""
     if not escalera_video(reglas) or not isinstance(tira, dict):
-        return False
+        return 'formato'
     if str(tira.get('formato') or '').strip().lower() not in FORMATOS_CARRUSEL:
-        return False
+        return 'formato'
+    if str(tira.get('pieza') or '').strip() not in (paquetes or ()):
+        return 'formato'
     if not isinstance(tira.get('guion'), list):
-        return False
-    return str(tira.get('pieza') or '').strip() in (paquetes or ())
+        return 'su guion es texto heredado y nunca abre corte'
+    from contenido_reglas import revisar
+    if revisar(cruda if isinstance(cruda, dict) else tira, reglas, 'corte'):
+        return 'su guion trae una ubicación vetada y el corte lo rechazaría; hay que reescribirlo'
+    return ''
+
+
+def sube_a_video(tira, reglas, paquetes, cruda=None):
+    return not motivo_no_sube(tira, reglas, paquetes, cruda)
+
+
+def trabajos_a_retirar(cola, retiradas):
+    """Escena, voz y corte que siguen PENDIENTES de un carrusel que ya no sube a video: se cierran
+    con su motivo para no gastar el cupo diario de voces en un video que no va a salir."""
+    return [{'id': t.get('id'), 'estado': 'fallo',
+             'bloqueado_por': ('escalera: ' + str(retiradas[str(t.get('pieza'))]))[:200]}
+            for t in cola if t.get('id') and str(t.get('pieza')) in (retiradas or {})
+            and t.get('estado') == 'pendiente' and t.get('etapa') in ('escena', 'voz', 'corte')]
 
 
 def limitar_escalera(nuevos, cola, subidas, tope):
-    """A lo más `tope` carruseles de la escalera con video sin terminar a la vez. Lo que ya
-    empezó termina; lo nuevo espera su turno (no se pierde: la siguiente corrida lo vuelve a
-    planear). Devuelve (trabajos que sí se encolan, familias que esperan)."""
+    """A lo más `tope` carruseles de la escalera con video sin terminar a la vez. Lo que tiene
+    trabajos abiertos termina; lo nuevo espera su turno (no se pierde: la siguiente corrida lo
+    vuelve a planear). Devuelve (trabajos que sí se encolan, familias que esperan).
+
+    «Empezado» es tener trabajos ABIERTOS hoy, no haber pasado alguna vez por la COLA: el
+    28-nov, en su primera corrida, tres piezas con filas viejas de octubre contaron como
+    empezadas y entraron cinco carruseles de golpe en vez de dos."""
     if not subidas:
         return nuevos, []
     de = lambda t: str(t.get('pieza') or '')
-    permitidas = {de(t) for t in cola if de(t) in subidas}
     abiertas = {de(t) for t in cola if de(t) in subidas and t.get('estado') in ('pendiente', 'corriendo')}
+    permitidas = set(abiertas)
     espera = []
     for t in nuevos:
         f = de(t)
@@ -195,13 +224,14 @@ def limitar_escalera(nuevos, cola, subidas, tope):
     return [t for t in nuevos if de(t) not in espera], espera
 
 
-def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True, paquetes=None, subidas=None):
+def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True, paquetes=None, subidas=None, retiradas=None):
     """Devuelve (trabajos_nuevos, bitácora_de_lo_decidido). `cat` es el catálogo ya cargado
     (sala_catalogo.cargar()) — se pasa una vez para no releerlo por cada lámina.
 
     `paquetes` son los nombres de las piezas ya empacadas (para la escalera); si no se pasan y la
     escalera a video está encendida se leen aquí, igual para quien planea y para quien entrega.
-    `subidas`, si se pasa un conjunto, recibe las familias que suben por la escalera."""
+    `subidas`, si se pasa un conjunto, recibe las familias que suben por la escalera;
+    `retiradas`, si se pasa un diccionario, las que ya empacadas NO suben, con su motivo."""
     piezas_txt, _ = regla(reglas, 'productor_piezas')
     vigiladas = [x.strip() for x in str(piezas_txt or '').split(',') if x.strip()]
     prospectos = entero(regla(reglas, 'prospectos_por_rechazo')[0], 2)
@@ -235,6 +265,7 @@ def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True, paquetes=No
         if not isinstance(laminas, list) or not laminas:
             continue
         marcas = marcas_de(dia, pid)
+        cruda = tira
         if tira:
             try:
                 tira = produccion.resolver_tira(tira,
@@ -243,8 +274,14 @@ def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True, paquetes=No
                 diario.append('propuesta sin toma/identidad confirmada; no se encola')
                 continue
             if not produccion.es_video(tira):
-                if not sube_a_video(tira, reglas, paquetes):
+                motivo = motivo_no_sube(tira, reglas, paquetes, cruda)
+                if motivo == 'formato':
                     diario.append('formato de imágenes: continúa en Mesa, sin trabajos de video')
+                    continue
+                if motivo:
+                    if retiradas is not None:
+                        retiradas[familia] = motivo
+                    diario.append('escalera: %s no sube a video: %s' % (familia, motivo))
                     continue
                 if subidas is not None:
                     subidas.add(familia)
@@ -466,8 +503,8 @@ def main():
                 % (resumen_fuente.get('alcance', 'no_confirmado'), resumen_fuente.get('cuenta_historial', 'no_confirmada'),
                    *tuple(resumen_fuente.get(k, 0) for k in
                           ('visibles', 'recuperadas', 'fuentes_sin_acreditar', 'si', 'no'))))
-    subidas = set()
-    nuevos, diario = planear(dia, cola, reglas, cat, subidas=subidas)
+    subidas, retiradas = set(), {}
+    nuevos, diario = planear(dia, cola, reglas, cat, subidas=subidas, retiradas=retiradas)
     sala.avisar('día %s · %d propuesta(s) · COLA con %d trabajo(s)'
                 % (dia.get('fecha'), len(dia.get('propuestas') or []), len(cola)))
     for linea in diario:
@@ -476,6 +513,14 @@ def main():
                                          max(1, entero(reglas.get('escalera_video_a_la_vez'), ESCALERA_VIDEO_A_LA_VEZ)))
     for f in en_espera:
         sala.avisar('   · escalera: %s espera su turno para video (REGLAS escalera_video_a_la_vez)' % f)
+    sobrantes = trabajos_a_retirar(cola, retiradas)
+    if sobrantes:
+        if args.simular:
+            sala.avisar('— simulación — cerraría %d trabajo(s) de carruseles que ya no suben a video' % len(sobrantes))
+        else:
+            r = sala.post('cola', op='estado', filas=sobrantes)
+            sala.avisar('✓ COLA: %s trabajo(s) cerrados de carruseles que ya no suben a video (no gastan voces)'
+                        % r.get('actualizadas'))
 
     if not nuevos:
         sala.avisar('✓ sin trabajos nuevos para las fuentes vigentes; revisar correcciones y compuertas en Mesa.')

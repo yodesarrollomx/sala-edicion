@@ -37,7 +37,7 @@ jobs:
   arranque:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 120   # 29-nov-2026: igual que la mesa; con el motor lento de imágenes 70 no alcanzan
     env:
       MODO: ${{ inputs.modo || 'todo' }}
       SALA_GAS_EXEC: ${{ secrets.SALA_GAS_EXEC }}

@@ -97,8 +97,8 @@
   },
   {
    "id": "gas",
-   "label": "Apps Script /exec (v84)",
-   "norm_label": "apps script /exec (v84)",
+   "label": "Apps Script /exec (v85)",
+   "norm_label": "apps script /exec (v85)",
    "community": 2,
    "community_name": "Sheet + Apps Script",
    "file_type": "doc",
@@ -736,9 +736,9 @@
    "source_location": "sala-actual"
   },
   {
-   "id": "f_ajustes",
-   "label": "PENDIENTE · escalera y video no tienen botón en Ajustes",
-   "norm_label": "pendiente · escalera y video no tienen botón en ajustes",
+   "id": "f_main",
+   "label": "FALLA · un cambio de código durante una corrida de la mesa la tumba («main avanzó»): 30 min perdidos",
+   "norm_label": "falla · un cambio de código durante una corrida de la mesa la tumba («main avanzó»): 30 min perdidos",
    "community": 8,
    "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
    "file_type": "doc",
@@ -746,9 +746,49 @@
    "source_location": "sala-actual"
   },
   {
-   "id": "f_main",
-   "label": "FALLA · un cambio de código durante una corrida de la mesa la tumba («main avanzó»): 30 min perdidos",
-   "norm_label": "falla · un cambio de código durante una corrida de la mesa la tumba («main avanzó»): 30 min perdidos",
+   "id": "f_turnos",
+   "label": "FALLA · filas viejas de la COLA contaban como «empezadas»: entraron 5 carruseles a video en vez de 2 (arreglado)",
+   "norm_label": "falla · filas viejas de la cola contaban como «empezadas»: entraron 5 carruseles a video en vez de 2 (arreglado)",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_veto_corte",
+   "label": "FALLA · 4 carruseles viejos con una ubicación vetada en su guion: el corte los rechazó tras gastar 10 voces (arreglado: ya no suben)",
+   "norm_label": "falla · 4 carruseles viejos con una ubicación vetada en su guion: el corte los rechazó tras gastar 10 voces (arreglado: ya no suben)",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_voces",
+   "label": "LÍMITE · 12 voces al día (MOTORES gemini_tts): alcanza para 2 carruseles diarios",
+   "norm_label": "límite · 12 voces al día (motores gemini_tts): alcanza para 2 carruseles diarios",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_lento",
+   "label": "FALLA · cupo de Cloudflare agotado: el motor lento alargó la mesa y se cortó a los 70 min sin montar (tope subido a 120)",
+   "norm_label": "falla · cupo de cloudflare agotado: el motor lento alargó la mesa y se cortó a los 70 min sin montar (tope subido a 120)",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_entrega",
+   "label": "RIESGO · entregar cortes y el ejecutor comparten candado: la entrega se cancela si el ejecutor se relanza",
+   "norm_label": "riesgo · entregar cortes y el ejecutor comparten candado: la entrega se cancela si el ejecutor se relanza",
    "community": 8,
    "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
    "file_type": "doc",
@@ -939,15 +979,6 @@
    "source_file": "docs/grafos/construir.py"
   },
   {
-   "source": "ajustes_ui",
-   "target": "f_ajustes",
-   "relation": "le faltan",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
    "source": "gas",
    "target": "f_espejo_gas",
    "relation": "padece",
@@ -1092,6 +1123,42 @@
    "source_file": "docs/grafos/construir.py"
   },
   {
+   "source": "d_turno",
+   "target": "f_turnos",
+   "relation": "contaba mal",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_turno",
+   "target": "f_veto_corte",
+   "relation": "subían sin revisar el veto",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "ejecutor",
+   "target": "f_voces",
+   "relation": "topa",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "entrega",
+   "target": "f_entrega",
+   "relation": "se cancela",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
    "source": "escalera",
    "target": "f_veto",
    "relation": "se atoró aquí",
@@ -1113,6 +1180,24 @@
    "source": "mesa",
    "target": "f_main",
    "relation": "se cae si pasa",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "f_cupo",
+   "target": "f_lento",
+   "relation": "provoca",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "mesa",
+   "target": "f_lento",
+   "relation": "se cortó aquí",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,

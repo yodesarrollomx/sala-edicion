@@ -24,7 +24,7 @@ ACTUAL = {
   ('sala', 'La Sala · index.html (Hoy · Publicaciones · Ajustes)', 1), ('te_toca', '«Te toca»: cartas por decidir y el montón', 1),
   ('ajustes_ui', 'Puerta Ajustes: reglas con un toque', 1), ('borrador', 'Borrador local y cola de envíos', 1),
   ('respaldo', 'Respaldo espejo datos/manifiesto.json', 1), ('pages', 'Sitio en Pages (código + láminas + tiras)', 1),
-  ('gas', 'Apps Script /exec (v84)', 2), ('propuestas', 'PROPUESTAS (la mesa)', 2), ('decisiones', 'DECISIONES', 2),
+  ('gas', 'Apps Script /exec (v85)', 2), ('propuestas', 'PROPUESTAS (la mesa)', 2), ('decisiones', 'DECISIONES', 2),
   ('reglas', 'REGLAS (comportamiento)', 2), ('cola', 'COLA de trabajos de video', 2), ('candados', 'CANDADOS', 2),
   ('expedientes', 'EXPEDIENTES (paquetes, cambio:<slug>, salida:plan)', 2), ('ideas', 'IDEAS / ÁRBOL', 2),
   ('consejo_h', 'CONSEJO (votos y actas)', 2), ('bitacora', 'PRODUCCION + BITACORA', 2), ('correo', 'Correo de las 7:00', 2),
@@ -69,8 +69,12 @@ ACTUAL = {
   ('f_cupo', 'RIESGO · cupo gratuito de imágenes: la escalera y el video piden muchas más', 8),
   ('f_reloj', 'RIESGO · los horarios de GitHub llegan ~4 veces al día', 8),
   ('f_vigia', 'RIESGO · el Vigía sólo mira la mesa, no el consejo ni el video', 8),
-  ('f_ajustes', 'PENDIENTE · escalera y video no tienen botón en Ajustes', 8),
   ('f_main', 'FALLA · un cambio de código durante una corrida de la mesa la tumba («main avanzó»): 30 min perdidos', 8),
+  ('f_turnos', 'FALLA · filas viejas de la COLA contaban como «empezadas»: entraron 5 carruseles a video en vez de 2 (arreglado)', 8),
+  ('f_veto_corte', 'FALLA · 4 carruseles viejos con una ubicación vetada en su guion: el corte los rechazó tras gastar 10 voces (arreglado: ya no suben)', 8),
+  ('f_voces', 'LÍMITE · 12 voces al día (MOTORES gemini_tts): alcanza para 2 carruseles diarios', 8),
+  ('f_lento', 'FALLA · cupo de Cloudflare agotado: el motor lento alargó la mesa y se cortó a los 70 min sin montar (tope subido a 120)', 8),
+  ('f_entrega', 'RIESGO · entregar cortes y el ejecutor comparten candado: la entrega se cancela si el ejecutor se relanza', 8),
   ('f_espejo_gas', 'RIESGO · el Apps Script vivo va delante de su copia en el repositorio', 8),
  ],
  'flechas': [
@@ -80,7 +84,7 @@ ACTUAL = {
   ('gas', 'respaldo', 'si no contesta, la Sala cae aquí'), ('gas', 'd_rol', 'valida'), ('d_rol', 'decisiones', 'editor: escribe'),
   ('d_rol', 'sala', 'agente o lector: sólo lee'), ('gas', 'propuestas', 'lee/escribe'), ('gas', 'correo', 'disparo diario'),
   ('ajustes_ui', 'gas', 'accion regla (lista cerrada)'), ('gas', 'reglas', 'escribe'), ('regla_wf', 'reglas', 'escribe'),
-  ('ajustes_ui', 'f_ajustes', 'le faltan'), ('gas', 'f_espejo_gas', 'padece'),
+  ('gas', 'f_espejo_gas', 'padece'),
   # 1 · la semilla
   ('reglas', 'd_monton', 'semillero_minimo_monton'), ('expedientes', 'd_monton', 'cuenta lo listo'),
   ('d_monton', 'semillero', 'sí: propone'), ('semillero', 'gemini', 'pide ideas'), ('semillero', 'ideas', 'anota propuestas (Lámina)'),
@@ -88,8 +92,9 @@ ACTUAL = {
   # 2 · la escalera
   ('expedientes', 'd_peldano', 'paquetes'), ('d_peldano', 'escalera', 'sí: sube'), ('escalera', 'ideas', 'anota <slug>-carrusel como elegida'),
   ('reglas', 'd_video', 'nube_ejecuta_etapas'), ('d_peldano', 'd_turno', 'carrusel empacado y video encendido'),
-  ('d_video', 'd_turno', 'sí'), ('d_turno', 'productor', 'sí: anima sus MISMAS imágenes'), ('cola', 'd_turno', 'cuenta lo que va en curso'),
-  ('escalera', 'f_veto', 'se atoró aquí'), ('escalera', 'f_cupo', 'multiplica'), ('mesa', 'f_main', 'se cae si pasa'),
+  ('d_video', 'd_turno', 'sí'), ('d_turno', 'productor', 'sí: anima sus MISMAS imágenes'), ('cola', 'd_turno', 'cuenta lo que va en curso'), ('d_turno', 'f_turnos', 'contaba mal'), ('d_turno', 'f_veto_corte', 'subían sin revisar el veto'),
+  ('ejecutor', 'f_voces', 'topa'), ('entrega', 'f_entrega', 'se cancela'),
+  ('escalera', 'f_veto', 'se atoró aquí'), ('escalera', 'f_cupo', 'multiplica'), ('mesa', 'f_main', 'se cae si pasa'), ('f_cupo', 'f_lento', 'provoca'), ('mesa', 'f_lento', 'se cortó aquí'),
   # 3 · arranque y mesa
   ('arranque', 'gemini', 'pide guion'), ('arranque', 'imagen', 'lámina 1, dos tomas'), ('arranque', 'd_sitio', 'antes de montar'),
   ('mesa', 'imagen', 'hace las demás y rehace los «no»'), ('mesa', 'gemini', 'traduce la nota a instrucción'),

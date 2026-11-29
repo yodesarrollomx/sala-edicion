@@ -203,6 +203,31 @@ class EscaleraVideoTests(unittest.TestCase):
         heredado["guion"] = "Guion de voz heredado"
         self.assertEqual(self.plan(heredado, self.ON, {"Pieza sintética"})[0], [])
 
+    def test_un_guion_con_ubicacion_vetada_no_sube_y_se_dice_por_que(self):
+        vetada = tira("Carrusel", count=1)
+        vetada["promesa"] = "El mejor terreno de Hermosillo"
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "laminas").mkdir()
+            (root / "laminas" / "b.png").write_bytes(b"imagen-B-sintetica")
+            retiradas = {}
+            with patch.object(planner, "tira_de", return_value=vetada), patch.object(planner, "RAIZ", root):
+                jobs, log = planner.planear(day([card()], {P: yes()}), [], self.ON, {},
+                                            paquetes={"Pieza sintética"}, retiradas=retiradas)
+        self.assertEqual(jobs, [])
+        self.assertIn("ubicación vetada", retiradas["pieza"])
+        self.assertTrue(any("no sube a video" in l for l in log))
+        self.assertNotIn("Hermosillo", " ".join(log) + retiradas["pieza"], "el motivo no repite el texto del guion")
+
+    def test_lo_pendiente_de_un_carrusel_que_ya_no_sube_se_cierra_sin_tocar_lo_demas(self):
+        fila = lambda pieza, etapa, estado: {"id": "%s:%s:1:aaaa" % (pieza, etapa), "pieza": pieza, "etapa": etapa, "estado": estado}
+        cola = [fila("vetada", "voz", "pendiente"), fila("vetada", "escena", "pendiente"), fila("vetada", "voz", "hecho"),
+                fila("vetada", "prospecto", "pendiente"), fila("buena", "voz", "pendiente"), fila("vetada", "corte", "fallo")]
+        out = planner.trabajos_a_retirar(cola, {"vetada": "su guion trae una ubicación vetada"})
+        self.assertEqual([x["id"] for x in out], ["vetada:voz:1:aaaa", "vetada:escena:1:aaaa"])
+        self.assertTrue(all(x["estado"] == "fallo" and x["bloqueado_por"].startswith("escalera: ") for x in out))
+        self.assertEqual(planner.trabajos_a_retirar(cola, {}), [])
+
     def test_sin_lectura_del_monton_nada_sube_a_ciegas(self):
         def roto():
             raise OSError("sin red")
@@ -218,14 +243,18 @@ class EscaleraVideoTests(unittest.TestCase):
     def test_a_lo_mas_dos_carruseles_a_la_vez_y_lo_empezado_termina(self):
         job = lambda pieza, etapa="escena", estado="pendiente": {"id": "%s:%s:1:aaaa" % (pieza, etapa), "pieza": pieza,
                                                                "etapa": etapa, "estado": estado}
-        nuevos = [job("a"), job("b"), job("c"), job("reel-natural"), job("empezada", "corte")]
-        cola = [job("empezada", "voz", "hecho"), job("otra", "escena", "pendiente")]
-        subidas = {"a", "b", "c", "empezada", "otra"}
+        nuevos = [job("a"), job("b"), job("c"), job("reel-natural"), job("en-curso", "corte"), job("vieja")]
+        cola = [job("en-curso", "voz", "pendiente"), job("vieja", "voz", "hecho")]
+        subidas = {"a", "b", "c", "en-curso", "vieja"}
         pasan, espera = planner.limitar_escalera(nuevos, cola, subidas, 2)
-        # «otra» ya ocupa un lugar; entra «a»; «b» y «c» esperan; lo empezado y lo que no es de la escalera pasan.
-        self.assertEqual([j["pieza"] for j in pasan], ["a", "reel-natural", "empezada"])
-        self.assertEqual(espera, ["b", "c"])
+        # «en-curso» ocupa un lugar y sigue; entra «a»; «b» y «c» esperan. Una pieza con filas viejas ya
+        # terminadas NO cuenta como empezada: espera su turno como cualquiera. Lo que no es de la escalera pasa.
+        self.assertEqual([j["pieza"] for j in pasan], ["a", "reel-natural", "en-curso"])
+        self.assertEqual(espera, ["b", "c", "vieja"])
         self.assertEqual(planner.limitar_escalera(nuevos, cola, set(), 2), (nuevos, []))
+        # con dos ya abiertas, nada nuevo entra
+        llena = [job("x", "voz", "pendiente"), job("y", "escena", "corriendo")]
+        self.assertEqual(planner.limitar_escalera([job("a")], llena, {"a", "x", "y"}, 2), ([], ["a"]))
 
 
 class MesaTests(unittest.TestCase):
