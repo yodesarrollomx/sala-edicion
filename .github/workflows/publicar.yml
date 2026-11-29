@@ -86,7 +86,17 @@ jobs:
         run: |
           actual=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           [ "$actual" = "$PUBLICAR_SHA" ] || exit 1
+      # 28-nov-2026: tres publicaciones tras un merge fallaron hoy con «No artifacts named
+      # github-pages» aunque el paquete se acababa de subir (GitHub aún no lo listaba). Sin sitio al
+      # día la mesa y el arranque se niegan a montar. Se espera y se reintenta una vez.
       - id: despliegue
+        continue-on-error: true
+        uses: actions/deploy-pages@v4
+      - name: Esperar antes de reintentar el despliegue
+        if: steps.despliegue.outcome == 'failure'
+        run: sleep 60
+      - id: despliegue_reintento
+        if: steps.despliegue.outcome == 'failure'
         uses: actions/deploy-pages@v4
       - name: Confirmar recibo exacto del sitio antes de declarar publicado
         env:
