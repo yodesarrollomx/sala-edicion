@@ -838,7 +838,7 @@ const LLAVES=()=>[...new Set([localStorage.getItem('pyod_clave_v1'),localStorage
 const ROL=()=>localStorage.getItem('sala_rol')||'lector';   // 8-sep (auditoría): antes 'editor' por defecto — quien abría la liga pública SIN haber entrado nunca, ya podía decidir en pantalla
 /* ?vista=editor sirve SOLO para documentar con capturas: pinta la mesa como la ve un
    editor sin dar permiso de nada — el Sheet sigue rechazando a quien no puede decidir. */
-const SELLO_SALA='e707ef14c7';   // 8-sep: sello de versión; la Sala avisa si el servidor ya tiene una más nueva
+const SELLO_SALA='8c344143fb';   // 8-sep: sello de versión; la Sala avisa si el servidor ya tiene una más nueva
 const VISTA_DOC=new URLSearchParams(location.search).get('vista')==='editor';
 // 8-sep (auditoría): DECIDE() ya no se fía solo del rol guardado en este aparato — una liga vieja con
 // `#rol=editor` lo deja escrito en localStorage para siempre. Sin ENTRADO() (sin ninguna clave guardada
@@ -2302,7 +2302,8 @@ async function pintarReglasSala(){
   const etapas=v('nube_ejecuta_etapas').split(',').map(x=>x.trim());
   const cambio=typeof SalaSalida!=='undefined'&&SalaSalida.modoCambio?SalaSalida.modoCambio(v('cambio_en_monton')):'fuera';
   const ideas=!apagado(v('semillero_activo')||'1'), minimo=num('semillero_minimo_monton',0), consejo=v('consejo_activo')==='1', vueltas=num('consejo_tope_vueltas',2), cartas=num('consejo_nube_cartas',5),
-    caduca=num('imagen_recibo_caduca_horas',6), salida=!apagado(v('salida_activa')||'1'), textos=num('salida_piezas_por_sesion',3);
+    caduca=num('imagen_recibo_caduca_horas',6), salida=!apagado(v('salida_activa')||'1'), textos=num('salida_piezas_por_sesion',3),
+    escalera=v('escalera_activa')==='1', video=etapas.includes('escena')&&etapas.includes('corte'), aLaVez=Math.min(5,Math.max(1,num('escalera_video_a_la_vez',2)));
   /* controles: elegir entre opciones, o subir y bajar un número dentro de su rango (el mismo que acepta el backend) */
   const elegir=(k,actual,opciones)=>({k,actual:String(actual),opciones});
   const contar=(k,actual,min,max,unidad)=>({k,actual,min,max,unidad});
@@ -2312,7 +2313,9 @@ async function pintarReglasSala(){
       ['Ideas nuevas',ideas?'Encendidas: la Sala propone ideas nuevas.':'En pausa: no se proponen ideas nuevas; las que ya elegiste siguen su camino.',siNo('semillero_activo',ideas,'Encendidas','En pausa')],
       ['Ideas sólo cuando hagan falta',minimo>0?`Sólo se proponen ideas si tu montón tiene menos de ${minimo} ${minimo===1?'pieza lista':'piezas listas'}.`:'Sin condición: se proponen ideas aunque el montón esté lleno.',contar('semillero_minimo_monton',minimo,0,30,'piezas')],
       ['Imágenes que no llegan',caduca>0?`Si una imagen pedida no llega en ${caduca} ${caduca===1?'hora':'horas'}, se vuelve a pedir.`:'Apagado: una imagen pedida que no llega se queda esperando.',contar('imagen_recibo_caduca_horas',caduca,0,72,'horas')],
-      ['Video',(etapas.includes('escena')&&etapas.includes('corte'))?'Encendido: la nube produce escenas y cortes.':'En pausa: primero carruseles. Lo que nació para video sale como carrusel.','REGLAS · nube_ejecuta_etapas (agrega voz,escena,corte para encenderlo)'],
+      ['La escalera',escalera?'Encendida: toda idea nace como lámina; aprobada, sube a carrusel; y el carrusel aprobado se anima en video con sus mismas imágenes.':'Apagada: cada pieza se queda en el formato con el que nació.',siNo('escalera_activa',escalera,'Encendida','Apagada')],
+      ['Video',video?'Encendido: la nube produce voces, escenas y cortes.':'En pausa: primero carruseles. Lo que nació para video sale como carrusel.',elegir('nube_ejecuta_etapas',video?'voz,escena,corte,prospecto':'prospecto',[['voz,escena,corte,prospecto','Encendido'],['prospecto','En pausa']])],
+      ['Videos de la escalera a la vez',`A lo más ${aLaVez} ${aLaVez===1?'carrusel':'carruseles'} animándose a la vez; los demás esperan su turno.`,contar('escalera_video_a_la_vez',aLaVez,1,5,'carruseles')],
       ['Historias de 15 segundos',+v('omni_flash_tope_dia')>0?`Encendidas: hasta ${esc(v('omni_flash_tope_dia'))} al día.`:'Apagadas: cuesta alrededor de un dólar cada una; tú decides cuándo.','REGLAS · omni_flash_tope_dia (0 apaga)'],
     ]],
     ['El consejo',[

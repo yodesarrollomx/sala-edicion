@@ -1,16 +1,21 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
-  "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "Escalera, tercer peldaño: el carrusel aprobado y empacado se anima con sus MISMAS imágenes (el productor abre escena, voz y corte; a lo más escalera_video_a_la_vez a la vez). Se quita el peldaño que creaba un reel con guion e imágenes nuevas.",
+  "proposal_id": "CHG-SALA-ROAST-ROOM-20261107",
+  "summary": "Escalera, tercer peldaño: el carrusel aprobado y empacado se anima con sus MISMAS imágenes (el productor abre escena, voz y corte; a lo más escalera_video_a_la_vez a la vez) y se quita el peldaño que creaba un reel con guion e imágenes nuevas. Ajustes con un toque también para la escalera y el video: AJUSTES_EDITOR_ suma escalera_activa, escalera_video_a_la_vez (1–5) y nube_ejecuta_etapas con sólo dos valores (video encendido o en pausa).",
   "components": [
     "SYS-SALA",
+    "GAS-SALA",
+    "SHEET-SALA",
+    "EXT-GMAIL",
     "SVC-SALA-PRODUCTOR",
     "EXT-MOTORES-MEDIA"
   ],
   "tests": [
+    "node --test tests/ajustes-gas.test.cjs",
+    "node tests/salida.browser.cjs (recorrido «ajustes»)",
     "python3 -m unittest discover -s tests -p '*_test.py'",
     "python3 nube/verificar.py",
     "verificar-impacto contra el atlas fijado."
   ],
-  "rollback": "Revertir el merge."
+  "rollback": "Revertir el merge y publicar la versión anterior del Apps Script. Sin tocar código: escalera_activa = 0 apaga la escalera; nube_ejecuta_etapas = prospecto pausa el video."
 }
