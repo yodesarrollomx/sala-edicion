@@ -777,8 +777,8 @@
   },
   {
    "id": "f_pintarron",
-   "label": "FALLA ABIERTA · el video de la escalera no enseña las imágenes: Wan sólo cubre voces de 5 s, Omni (de pago) está apagado y el zoom está vetado; sale el pintarrón de texto. Decide Dirección",
-   "norm_label": "falla abierta · el video de la escalera no enseña las imágenes: wan sólo cubre voces de 5 s, omni (de pago) está apagado y el zoom está vetado; sale el pintarrón de texto. decide dirección",
+   "label": "FALLA · el video de la escalera no enseñaba las imágenes (salía el pintarrón de texto). Dirección autorizó Omni de pago con voz integrada el 29-nov: cada imagen se anima y dice su frase",
+   "norm_label": "falla · el video de la escalera no enseñaba las imágenes (salía el pintarrón de texto). dirección autorizó omni de pago con voz integrada el 29-nov: cada imagen se anima y dice su frase",
    "community": 8,
    "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
    "file_type": "doc",
@@ -1162,7 +1162,7 @@
   {
    "source": "ejecutor",
    "target": "f_pintarron",
-   "relation": "cae al último recurso",
+   "relation": "caía al último recurso",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,

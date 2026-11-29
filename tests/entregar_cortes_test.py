@@ -32,6 +32,15 @@ class EntregaTests(unittest.TestCase):
             self.assertEqual({k:v for k,v in prop.items() if k!='titulo'},
                              {k:v for k,v in self.prop.items() if k!='titulo'})
         self.assertEqual((self.row,self.plan),before)
+    def test_un_corte_con_voz_integrada_dice_que_revisar_y_no_habla_del_pintarron(self):
+        row=copy.deepcopy(self.row); row['evidencia'].update(voz='integrada',motores_corte=['omni_flash'],formatos_corte=['video_hablado'])
+        plan=[copy.deepcopy(row)]
+        prop=m.preparar(row,plan,'Pieza sintética'); porque=prop['opciones']['porque']
+        self.assertEqual(prop['titulo'],'Pieza sintética · video con voz integrada · para revisar')
+        self.assertIn('labios',porque); self.assertIn('voz del propio modelo',porque)
+        self.assertNotIn('Animación por código',porque)
+        self.assertIn('Animación por código',m.preparar(dict(self.row,evidencia=dict(self.ev,motores_corte=['codigo'])),
+                                                         [dict(self.row,evidencia=dict(self.ev,motores_corte=['codigo']))],'Pieza')['opciones']['porque'])
     def test_inactive_changed_source_hashes_or_missing_durability_block(self):
         for key,value in [('de','otra'),('laminas',[]),('durable',False),('md5','a'),('drive_id','bad/id')]:
             row=copy.deepcopy(self.row);row['evidencia'][key]=value

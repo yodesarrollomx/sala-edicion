@@ -58,6 +58,9 @@ test('la escalera y el video también se cambian desde Ajustes, sólo con sus va
   assert.deepEqual(b.poner('k-editor',{nube_ejecuta_etapas:'prospecto'}),{ok:true,editadas:1});
   assert.equal(b.valor('nube_ejecuta_etapas'),'prospecto','en pausa');
   assert.deepEqual(b.poner('k-editor',{escalera_video_a_la_vez:'5'}),{ok:true,editadas:1});
+  assert.deepEqual(b.poner('k-sayri',{escalera_video_hablado:'1'}),{ok:true,editadas:1});
+  assert.equal(b.valor('escalera_video_hablado'),'1','voz integrada');
+  assert.ok(b.poner('k-editor',{escalera_video_hablado:'si'}).error,'sólo 1 o 0');
   for(const set of [{nube_ejecuta_etapas:'escena'},{nube_ejecuta_etapas:''},{nube_ejecuta_etapas:'voz,escena,corte,prospecto,otro'},
     {escalera_activa:'2'},{escalera_video_a_la_vez:'0'},{escalera_video_a_la_vez:'6'}]){
     const c=backend(), antes=JSON.stringify(c.filas);

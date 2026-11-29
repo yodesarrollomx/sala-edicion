@@ -191,6 +191,47 @@ salieron con las cinco escenas en pintarrón. Cámara y parallax (zoom sobre la 
 Dirección (`motores_vetados`, `escena_video_real` = 1; cortes rechazados el 20, 21 y 31-oct: «son movimientos
 de zoom»): no son la salida. Mientras Omni siga apagado, el video de la escalera es en su mayoría pintarrón.
 
+### Video con voz integrada (29-nov-2026, pedido por Dirección)
+
+Dirección, al ver los dos cortes en pintarrón: «omni flash adelante, usa de pago, y que de preferencia sea
+un modelo de video donde se vea que se mueven los labios en sincronía, o sea un modelo que ya venga el
+video y la voz integrado… se te está haciendo complicado hacer la mezcla de voz e imagen».
+
+**Qué se revisó.** Gemini Omni 1.2 Flash genera imagen y sonido en la misma pasada, con diálogo; es el mismo
+modelo del piloto de Historias que Dirección vio el 9-nov. La guía oficial (leída el 29-nov) dice que el
+inglés está «totalmente soportado» y los demás idiomas «no se han evaluado», que no hay referencia de voz
+(puede cambiar de una toma a otra) y que sólo entrega 9:16 o 16:9, de 3 a 15 s. Precio publicado: unos
+0.07 USD por segundo en 720p.
+
+**Cómo corre.** Dos REGLAS, las dos necesarias:
+
+- `omni_flash_tope_dia` (tomas de pago por día; 0 apaga). Es gasto: sólo la cambia la hoja o el agente.
+- `escalera_video_hablado` (1 = voz integrada; 0 = voz aparte). Está en Ajustes como «Voz del video».
+
+Con las dos encendidas, el productor abre por cada lámina del carrusel UNA escena con `voz: integrada`
+(sin trabajo de voz) y un corte. La escena la hace sólo Omni: la lámina entera, centrada sobre ella misma
+desenfocada para llenar el 9:16, es el primer cuadro; quien sale en la imagen dice la frase (`dice`) en
+español; la duración sale del número de palabras (2.3 por segundo más aire, de 4 a 15 s; hasta 31
+palabras). El audio se conserva. El corte une las tomas en orden, sin silencios añadidos ni fondo.
+
+**Compuertas.**
+
+- Sin cupo o sin permiso, la escena espera sin gastar: nunca se sustituye por una muda.
+- Cada intento se anota ANTES de llamar y cuenta para el tope del día.
+- Una toma sin audio, muda, o en la que el oído (Gemini, gratis) no reconoce la frase aprobada no pasa; a la
+  tercera falla la lámina queda en «fallo», a la vista, y ya no se reintenta sola.
+- Un rechazo de Google (HTTP 400) no se reintenta.
+- El veto de ubicaciones y las fuentes retiradas se revisan igual que antes, en la escena y en el corte.
+- Al cambiar de una forma a la otra, lo PENDIENTE de la forma anterior se cierra (`trabajos_sustituidos`);
+  lo hecho no se toca. El corte vigente es el que el plan de hoy pediría.
+
+**Lo que queda en la evidencia de cada toma** (hoja COLA): segundos pedidos, costo aproximado, volumen y,
+si el oído contestó, lo que se oyó, qué tanto se parece a la frase, si quien habla sale en cuadro, si los
+labios van con la voz y si el texto impreso se lee.
+
+**Límites conocidos.** La voz puede cambiar de una lámina a otra (cada imagen trae a su gente). El texto
+impreso en la lámina puede deformarse al animar. Con tope de 10, salen dos carruseles al día.
+
 **Reactivación · 28-nov-2026 (Dirección: «reactiva todo»):** `nube_ejecuta_etapas` volvió a
 `voz,escena,corte,prospecto` y el productor y el ejecutor recuperaron su horario en
 `sala-cada-hora.yml`. `semillero_activo` ya estaba en 1 (lo frena sólo `semillero_minimo_monton`).
@@ -200,4 +241,4 @@ No sube dos veces (si el peldaño ya existe en IDEAS o ya tiene tira, se salta) 
 montón no sube nada. Apagarla: `escalera_activa` = 0 (lo ya subido se queda). Código:
 `peldanos` y `subir_escalera` en `nube/sala_arranque.py`. Desde el 28-nov por la noche la escalera
 (`escalera_activa`), el video (`nube_ejecuta_etapas`: encendido o en pausa) y cuántos carruseles
-se animan a la vez (`escalera_video_a_la_vez`, 1–5) se cambian con un toque en la puerta Ajustes.
+se animan a la vez (`escalera_video_a_la_vez`, 1–5) se cambian con un toque en la puerta Ajustes. Desde el 29-nov también «Voz del video» (`escalera_video_hablado`).

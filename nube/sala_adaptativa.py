@@ -88,7 +88,44 @@ def duracion_objetivo(trabajo, cola):
     return segundos
 
 
+def hablada(trabajo):
+    """La escena trae su propia voz (Omni): la abre el productor con `voz: integrada`."""
+    return str((trabajo.get('evidencia') or {}).get('voz') or '') == 'integrada'
+
+
+HABLADA_INTENTOS = 3            # tomas de pago por lámina antes de dejarla en «fallo» a la vista
+
+
+def escena_hablada(trabajo, reglas, filas, cat, salida, cola, reservar=None):
+    """Escena con la voz del propio modelo. Sólo la hace Omni: no espera una voz aparte ni cae a
+    Wan o al pintarrón (saldría muda). Sin cupo o sin permiso se queda pendiente, sin gastar; y
+    una lámina que falla `HABLADA_INTENTOS` veces deja de reintentarse sola."""
+    nombres, motivo = candidatos('escena', trabajo, reglas, filas, cola)
+    if 'omni_flash' not in nombres:
+        raise MotorError('video con voz integrada: Omni no está disponible ahora (tope del día, cuota '
+                         'o motor apagado); espera sin gastar', intermitente=True)
+    from motores import escena_omni
+    previos = sum(1 for i in ((trabajo.get('evidencia') or {}).get('intentos_motores') or [])
+                  if i.get('motor') == 'omni_flash' and i.get('estado') == 'fallo')
+    try:
+        if reservar:
+            reservar('omni_flash')
+        ruta, datos = escena_omni.producir_hablada(trabajo, reglas, cat, salida)
+    except MotorError as error:
+        cuota = bool(getattr(error, 'esperar', False))
+        nuevo = MotorError(str(error), intermitente=cuota or (error.intermitente and previos + 1 < HABLADA_INTENTOS))
+        nuevo.intentos = [{'motor': 'omni_flash', 'estado': 'cuota' if cuota else 'fallo',
+                           'razon': str(error), 'ts': time.time()}]
+        raise nuevo
+    return ruta, 'omni_flash', dict(datos, formato='video_hablado', generativa=True, voz='integrada',
+        seleccion=motivo, intentos_motores=[{'motor': 'omni_flash', 'estado': 'hecho', 'ts': time.time()}],
+        cuota='motor de pago: tope diario autorizado por Dirección; costo real en la consola de Google',
+        runtime='github_actions')
+
+
 def escena(trabajo, reglas, filas, cat, salida, cola, reservar=None):
+    if hablada(trabajo):
+        return escena_hablada(trabajo, reglas, filas, cat, salida, cola, reservar)
     segundos = duracion_objetivo(trabajo, cola)
     nombres, motivo = candidatos('escena', trabajo, reglas, filas, cola)
     intentos = []

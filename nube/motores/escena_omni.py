@@ -18,18 +18,30 @@ oficial, que ese día documentaba 1.1. La guía no ofrece referencia de voz ni d
 voz de un personaje sólo se sostiene describiéndola igual en cada toma.
 Si Google rechaza un campo, el error llega íntegro (tachado) a la evidencia del trabajo.
 
-El audio que genera Omni se descarta: la voz de la Sala es la aprobada (Kokoro/Gemini TTS) y
-la monta el corte. Regla 100 (lámina ENTERA): se asienta igual que Wan, sin recortar.
+Dos modos. `producir` (escena MUDA): el audio de Omni se descarta; la voz de la Sala es la
+aprobada (Kokoro/Gemini TTS) y la monta el corte. `producir_hablada` (29-nov-2026, pedida por
+Dirección: «que ya venga el video y la voz integrado», con los labios en sincronía): la persona
+de la lámina dice la frase aprobada con la voz del propio modelo y el audio SE CONSERVA; el corte
+sólo une las tomas. Regla 100 (lámina ENTERA) en los dos: nunca se recorta.
+
+Lo que dice la guía oficial sobre la voz (leída el 29-nov-2026): el audio sale siempre junto con
+el video; el inglés está «totalmente soportado» y los demás idiomas «no se han evaluado» (el
+piloto que Dirección vio el 9-nov habló español); no hay referencia de voz, así que la voz puede
+cambiar de una toma a otra. Sólo entrega 9:16 o 16:9.
 """
 
 import base64
+import difflib
 import io
 import json
 import math
 import os
 import pathlib
+import re
+import subprocess
 import tempfile
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 
@@ -81,7 +93,7 @@ def generar(prompt, segundos, modelo=MODELO, jpg=None, referencias=None):
     return extraer_video(resp, _bajar)
 
 
-def llamar(metodo, ruta, cuerpo=None, crudo=False):
+def llamar(metodo, ruta, cuerpo=None, crudo=False, espera=ESPERA):
     clave = os.environ.get('GEMINI_API_KEY', '').strip()
     if not clave:
         raise MotorError('falta GEMINI_API_KEY (secret de Actions)', intermitente=True)
@@ -94,7 +106,7 @@ def llamar(metodo, ruta, cuerpo=None, crudo=False):
         BASE + ruta, data=None if cuerpo is None else json.dumps(cuerpo).encode('utf-8'),
         headers={'Content-Type': 'application/json', 'x-goog-api-key': clave}, method=metodo)
     try:
-        with urllib.request.urlopen(pet, timeout=ESPERA) as r:
+        with urllib.request.urlopen(pet, timeout=espera) as r:
             datos = r.read()
             return datos if crudo else json.loads(datos.decode('utf-8'))
     except urllib.error.HTTPError as e:
@@ -169,3 +181,177 @@ def producir(trabajo, reglas, cat, salida_dir, segundos):
         crudo.write_bytes(generar(prompt, segundos, modelo, jpg.getvalue()))
         _asentar(crudo, destino)
     return destino
+
+
+# ── escena HABLADA: la imagen del carrusel cobra vida y dice su frase (29-nov-2026) ──────────
+PALABRAS_POR_SEGUNDO = 2.3      # habla natural en español (Historias mide 38 palabras en 15 s)
+AIRE_S = 1.5                    # la frase no arranca en el primer cuadro ni se corta al final
+MIN_HABLADA_S = 4
+PALABRAS_MAX = 31               # lo que cabe en los 15 s del modelo con ese aire
+VOLUMEN_MINIMO_DB = -50.0       # por debajo, la toma salió muda
+PARECIDO_MINIMO = 0.5           # lo que el oído escuchó contra la frase aprobada
+ANCHO_CUADRO, ALTO_CUADRO = 720, 1280
+ANCHO, ALTO = 1080, 1920
+
+HABLADA = (
+    'Use this image as the first frame and continue the same scene in a single continuous shot. No scene cuts. '
+    'Keep the same people, faces, clothes, place, light and colors. '
+    'The sharp picture in the middle is the scene; the soft blurred areas above and below it are only a backdrop '
+    'and stay as they are. Any caption text printed on the picture stays exactly where it is, static and legible. '
+    'MOTION: the people move naturally and the camera drifts gently through the space. It is live footage, '
+    'never a zoom on a still photo. ')
+
+
+def segundos_de_frase(dice):
+    """Segundos enteros para que la frase se diga completa, sin prisa y sin cola muda."""
+    palabras = len(str(dice or '').split())
+    if not palabras:
+        raise MotorError('la lámina no trae frase que decir')
+    if palabras > PALABRAS_MAX:
+        raise MotorError('la frase tiene %d palabras y en una toma de %d s caben %d'
+                         % (palabras, MAX_S, PALABRAS_MAX))
+    return max(MIN_HABLADA_S, min(MAX_S, math.ceil(palabras / PALABRAS_POR_SEGUNDO + AIRE_S)))
+
+
+def prompt_hablado(lam, reglas=None):
+    """Lo que recibe Omni para UNA lámina hablada. El canon (docs/SALA-CANON.md): voz natural, un
+    solo personaje hablando, ambiente bajo y parejo, la cámara se mueve por el espacio. La nota
+    de Dirección (REGLAS `escalera_video_direccion`) es dato y viaja al final."""
+    ve, dice = str(lam.get('ve') or '').strip(), str(lam.get('dice') or '').strip()
+    nota = str((reglas or {}).get('escalera_video_direccion') or '').strip()
+    partes = [
+        HABLADA,
+        ('SCENE: %s ' % ve) if ve else '',
+        'SPOKEN LINE, in Spanish, said once, clearly and completely, by the adult who is most visible in the '
+        'picture: «%s» ' % dice,
+        'That person speaks natural, neutral Mexican Spanish with lips in sync, expressive where the line needs it, '
+        'in a calm, warm adult voice that never sounds like an advertisement. '
+        'If nobody is visible, one single off-screen voice says the line. ',
+        # La misma redacción de sonido del piloto que Dirección aprobó el 9-nov (datos/universo).
+        'Only that one voice, plus soft, steady natural ambient sound at low volume that never cuts in and out. '
+        'No music, no second voice, no extra sound effects.',
+        (' DIRECTOR NOTE: %s' % nota) if nota else '',
+    ]
+    return ''.join(partes)
+
+
+def cuadro_vertical(origen):
+    """JPEG 720×1280 con la lámina ENTERA (regla 100): si no es 9:16 va centrada sobre ella misma
+    desenfocada. Omni sólo entrega 9:16 o 16:9; mandarle un 4:5 dejaba el recorte a su criterio."""
+    from PIL import Image, ImageFilter
+    im = Image.open(origen).convert('RGB')
+    cubre = max(ANCHO_CUADRO / im.width, ALTO_CUADRO / im.height)
+    fondo = im.resize((math.ceil(im.width * cubre), math.ceil(im.height * cubre)))
+    x, y = (fondo.width - ANCHO_CUADRO) // 2, (fondo.height - ALTO_CUADRO) // 2
+    fondo = fondo.crop((x, y, x + ANCHO_CUADRO, y + ALTO_CUADRO)).filter(ImageFilter.GaussianBlur(28))
+    cabe = min(ANCHO_CUADRO / im.width, ALTO_CUADRO / im.height)
+    frente = im.resize((round(im.width * cabe), round(im.height * cabe)), Image.LANCZOS)
+    fondo.paste(frente, ((ANCHO_CUADRO - frente.width) // 2, (ALTO_CUADRO - frente.height) // 2))
+    salida = io.BytesIO()
+    fondo.save(salida, 'JPEG', quality=92)
+    return salida.getvalue()
+
+
+def volumen_db(video):
+    """Volumen medio de la pista de audio, en dB; None si no trae audio."""
+    r = subprocess.run(['ffmpeg', '-v', 'info', '-nostats', '-i', str(video), '-vn', '-af', 'volumedetect',
+                        '-f', 'null', '-'], capture_output=True, text=True)
+    m = re.search(r'mean_volume:\s*(-?[0-9.]+|-inf) dB', r.stderr)
+    if not m:
+        return None
+    return float('-inf') if m.group(1) == '-inf' else float(m.group(1))
+
+
+def _con_voz(crudo, destino):
+    """La toma a 1080×1920 conservando su audio (la voz es del modelo), comprobando que se oiga."""
+    db = volumen_db(crudo)
+    if db is None:
+        raise MotorError('omni_flash entregó la toma sin audio', intermitente=True)
+    if db < VOLUMEN_MINIMO_DB:
+        raise MotorError('omni_flash entregó la toma muda (%.0f dB)' % db, intermitente=True)
+    f = ('scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p'
+         % (ANCHO, ALTO, ANCHO, ALTO))
+    p = subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(crudo), '-vf', f,
+                        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20',
+                        '-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-ac', '2', str(destino)],
+                       capture_output=True, text=True)
+    if p.returncode != 0:
+        raise MotorError('ffmpeg no pudo asentar la toma hablada: %s' % p.stderr[-300:])
+    return round(db, 1)
+
+
+def _llano(texto):
+    sin = unicodedata.normalize('NFD', str(texto or '').lower())
+    return ' '.join(re.sub(r'[^a-z0-9 ]+', ' ', ''.join(c for c in sin if unicodedata.category(c) != 'Mn')).split())
+
+
+def parecido(dicho, frase):
+    """De 0 a 1: qué tanto se parece lo que se oyó a la frase aprobada (sin acentos ni signos)."""
+    return round(difflib.SequenceMatcher(None, _llano(dicho).split(), _llano(frase).split()).ratio(), 2)
+
+
+def oir(video, reglas=None):
+    """Gemini (gratis) mira y escucha la toma: qué se dijo y si los labios van con la voz. Es un
+    apoyo: si no contesta devuelve None y la toma sigue su camino (quien decide es el editor)."""
+    clave = os.environ.get('GEMINI_API_KEY', '').strip()
+    if not clave:
+        return None
+    with tempfile.TemporaryDirectory() as tmp:
+        ligero = pathlib.Path(tmp) / 'ligero.mp4'
+        p = subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(video), '-vf', 'scale=360:-2', '-r', '12',
+                            '-c:v', 'libx264', '-b:v', '280k', '-c:a', 'aac', '-b:a', '64k', str(ligero)],
+                           capture_output=True, text=True)
+        if p.returncode != 0:
+            return None
+        datos = base64.b64encode(ligero.read_bytes()).decode('ascii')
+    pedido = ('Mira y escucha el video completo. Responde SÓLO JSON con estas llaves: transcripcion (las '
+              'palabras exactas que se oyen, en su idioma), habla_en_pantalla (bool: quien habla se ve en '
+              'cuadro), labios_en_sincronia (bool: sus labios se mueven con la voz), voz_natural (1 a 5), '
+              'musica (bool), texto_legible (bool: el texto impreso se lee bien de principio a fin), '
+              'observaciones (máx. 200 caracteres, en español, concretas).')
+    cuerpo = {'contents': [{'parts': [{'inline_data': {'mime_type': 'video/mp4', 'data': datos}}, {'text': pedido}]}],
+              'generationConfig': {'responseMimeType': 'application/json'}}
+    modelos = []
+    for m in (str((reglas or {}).get('consejo_oido') or '').strip(), 'gemini-flash-latest'):
+        if m and m not in modelos:
+            modelos.append(m)
+    for modelo in modelos:
+        try:
+            r = llamar('POST', 'models/%s:generateContent' % modelo, cuerpo, espera=90)
+            texto = ''.join(x.get('text', '') for x in r['candidates'][0]['content']['parts'] if not x.get('thought'))
+            informe = json.loads(texto[texto.index('{'):texto.rindex('}') + 1])
+            if isinstance(informe, dict):
+                return dict(informe, modelo=modelo)
+        except (MotorError, KeyError, IndexError, ValueError, TypeError):
+            continue
+    return None
+
+
+def producir_hablada(trabajo, reglas, cat, salida_dir):
+    """(ruta, datos). La lámina del carrusel es el primer cuadro; quien sale en ella dice la frase
+    aprobada con la voz del propio modelo. El audio se conserva: el corte sólo une las tomas."""
+    familia = str(trabajo.get('pieza') or '')
+    item = str(trabajo.get('item') or '')
+    destino = pathlib.Path(salida_dir) / ('%s-L%s-hablada.mp4'
+                                          % (sala.slug_seguro(familia), sala.slug_seguro(item)))
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    modelo = str((reglas or {}).get('escena_omni_modelo') or '').strip() or MODELO
+    with tempfile.TemporaryDirectory() as tmp:
+        origen = pathlib.Path(tmp) / 'lamina.png'
+        lam = traer_imagen(trabajo, cat, origen)
+        segundos = segundos_de_frase(lam['dice'])
+        crudo = pathlib.Path(tmp) / 'crudo.mp4'
+        crudo.write_bytes(generar(prompt_hablado(lam, reglas), segundos, modelo, cuadro_vertical(origen)))
+        db = _con_voz(crudo, destino)
+    datos = {'segundos_pedidos': segundos, 'volumen_db': db,
+             'costo_usd_aprox': round(segundos * USD_POR_SEGUNDO, 2)}
+    informe = oir(destino, reglas)
+    if informe:
+        dicho = str(informe.get('transcripcion') or '')
+        datos['oido'] = {k: informe.get(k) for k in ('transcripcion', 'habla_en_pantalla', 'labios_en_sincronia',
+                                                     'voz_natural', 'musica', 'texto_legible', 'observaciones', 'modelo')}
+        datos['oido']['parecido'] = parecido(dicho, lam['dice'])
+        if datos['oido']['parecido'] < PARECIDO_MINIMO:
+            raise MotorError('omni_flash no dijo la frase aprobada (se oyó: «%s»)' % sala.redactar(dicho)[:160],
+                             intermitente=True)
+    return destino, datos

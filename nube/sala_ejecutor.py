@@ -136,7 +136,7 @@ def ejecutar_uno(trabajo, reglas, motores_resp, cat, drive_raiz, cola, reservar=
         elif etapa == 'escena':
             exigir({'dice': lamina_de(trabajo).get('dice')}, reglas, 'escena')
             import sala_adaptativa
-            if sala_adaptativa.activa(reglas):
+            if sala_adaptativa.activa(reglas) or sala_adaptativa.hablada(trabajo):
                 ruta, motor_usado, extra = sala_adaptativa.escena(
                     trabajo, reglas, motores_resp, cat, SALIDA, cola, reservar)
             else:

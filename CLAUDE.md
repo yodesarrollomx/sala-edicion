@@ -59,6 +59,14 @@ detalle en `docs/SALA-CORTA-20261109.md`, al final. No reintroducir formatos sor
 sólo cubre voces de hasta 5 s, Omni (de pago) está apagado y cámara/parallax están vetados por Dirección
 («son movimientos de zoom»); lo demás cae al pintarrón de texto, que no enseña la imagen. Los dos primeros
 cortes de la escalera salieron así. No reintroducir zoom sobre la foto; encender Omni lo decide Dirección.
+**Video con voz integrada · 29-nov-2026 (pedido por Dirección: «un modelo donde se vea que se mueven los
+labios en sincronía, que ya venga el video y la voz integrado»):** con REGLAS `escalera_video_hablado` = 1 y
+`omni_flash_tope_dia` > 0, cada lámina del carrusel es UNA toma de Omni que parte de esa imagen y en la que
+quien sale dice la frase aprobada; el audio del modelo se conserva y el corte sólo une las tomas
+(`escena_omni.producir_hablada`, `sala_adaptativa.escena_hablada`, `sala_montador.ensamblar_hablado`). No se
+abre voz aparte. Sin el permiso de gasto sigue el camino de voz aparte. El gasto lo acota el tope diario (cada
+intento cuenta) y una lámina que falla tres veces deja de reintentarse. Detalle y límites en
+`docs/SALA-CORTA-20261109.md`, «Video con voz integrada».
 **Ese mismo día Dirección reactivó todo** («reactiva todo»): el video ya NO está en pausa
 (`nube_ejecuta_etapas` = `voz,escena,corte,prospecto`; productor y ejecutor con horario otra vez) y el
 generador de ideas corre por demanda. Lo que arriba dice «video en pausa» es historia del 9-nov.

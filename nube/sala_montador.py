@@ -114,6 +114,63 @@ def _escena_a_cuadro(entrada, salida, segundos_min, *, video_real=False):
              "-an", "-c:v", "libx264", "-pix_fmt", "yuv420p", str(salida)])
     return _duracion(salida)
 
+def _tiene_audio(ruta):
+    r = _correr(['ffprobe', '-v', 'error', '-select_streams', 'a', '-show_entries', 'stream=index',
+                 '-of', 'csv=p=0', str(ruta)])
+    return bool(r.stdout.strip())
+
+
+def ensamblar_hablado(trabajo, reglas, cat, salida_dir, cola):
+    """Corte de una pieza cuyas escenas YA traen su voz (Omni, 29-nov-2026): se unen en orden,
+    imagen y sonido juntos. No hay voz aparte que alinear, ni silencios de entrada, ni fondo: lo
+    que Dirección pidió para dejar de mezclar. Las mismas compuertas de siempre: ninguna lámina
+    faltante, ninguna fuente retirada, ningún texto vetado, y nunca se rellena con silencio."""
+    familia = str(trabajo.get('pieza') or '')
+    laminas = (trabajo.get('evidencia') or {}).get('laminas') or []
+    if not laminas:
+        raise MontadorError('el trabajo de corte no trae su lista de láminas en la '
+                            'evidencia — no se puede armar sin saber cuáles son')
+    from contenido_reglas import ContenidoVetado, exigir
+    from motores._comun import MotorError, lamina_de
+    from motores.politica_imagen import fuente_retirada
+    with tempfile.TemporaryDirectory() as tmp:
+        tomas = []
+        for lam in laminas:
+            item, huella = str(lam['item']), str(lam['huella'])
+            job = _job_de(cola, familia, 'escena', item, huella)
+            if not job or str(job.get('estado')) != 'hecho':
+                raise MontadorError('la lámina %s le falta su escena hablada (todavía no está "hecho" '
+                                    'en la COLA) — el corte no se arma incompleto' % item)
+            if (job.get('evidencia') or {}).get('formato') != 'video_hablado':
+                raise MontadorError('la escena de la lámina %s no trae voz integrada' % item)
+            try:
+                if fuente_retirada(lamina_de(job).get('src')):
+                    raise MontadorError('fuente de imagen retirada; espera reemplazo y nueva revisión')
+                exigir({'dice': lamina_de(job).get('dice')}, reglas, 'corte')
+            except (ContenidoVetado, MotorError) as error:
+                raise MontadorError(str(error)) from error
+            toma = _bajar_de_drive(job, '.mp4', tmp)
+            if not _tiene_audio(toma):
+                raise MontadorError('la escena de la lámina %s llegó sin audio; no se rellena con silencio' % item)
+            tomas.append(toma)
+
+        # Una sola pasada: cada toma al mismo cuadro y al mismo audio, y se unen con su sonido.
+        entradas, filtros, pares = [], [], []
+        for i, toma in enumerate(tomas):
+            entradas += ['-i', str(toma)]
+            filtros.append('[%d:v]scale=%d:%d:force_original_aspect_ratio=decrease,pad=%d:%d:(ow-iw)/2:(oh-ih)/2,'
+                           'setsar=1,fps=30,format=yuv420p[v%d]' % (i, ANCHO, ALTO, ANCHO, ALTO, i))
+            filtros.append('[%d:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a%d]' % (i, i))
+            pares.append('[v%d][a%d]' % (i, i))
+        filtros.append('%sconcat=n=%d:v=1:a=1[v][a]' % (''.join(pares), len(tomas)))
+        salida = pathlib.Path(salida_dir) / ('%s-corte.mp4' % sala.slug_seguro(familia))
+        salida.parent.mkdir(parents=True, exist_ok=True)
+        _correr(['ffmpeg', '-y', *entradas, '-filter_complex', ';'.join(filtros), '-map', '[v]', '-map', '[a]',
+                 '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-c:a', 'aac', '-b:a', '160k',
+                 '-movflags', '+faststart', str(salida)])
+    return salida
+
+
 def ensamblar(trabajo, reglas, cat, salida_dir, cola):
     """`trabajo` es la fila de COLA de etapa='corte'. `cola` es la COLA completa YA leída
     por quien llama (sala_ejecutor) — se pasa explícito, nunca se mete dentro de la
@@ -121,6 +178,8 @@ def ensamblar(trabajo, reglas, cat, salida_dir, cola):
     metería la COLA entera dentro de una fila de sí misma). Devuelve la ruta del mp4 final."""
     familia = str(trabajo.get('pieza') or '')
     ev = trabajo.get('evidencia') or {}
+    if ev.get('voz') == 'integrada':
+        return ensamblar_hablado(trabajo, reglas, cat, salida_dir, cola)
     laminas = ev.get('laminas') or []
     if not laminas:
         raise MontadorError('el trabajo de corte no trae su lista de láminas en la '
