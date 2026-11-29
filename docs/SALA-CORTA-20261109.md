@@ -143,8 +143,10 @@ modificar y cambiar el comportamiento», y que cualquiera lo sepa usar.
 - **Qué se puede cambiar desde la Sala:** la lista cerrada `AJUSTES_EDITOR_` de `gas/Code.gs`, con su rango:
   `semillero_activo`, `semillero_minimo_monton` (0–30), `consejo_activo`, `consejo_tope_vueltas` (0–5),
   `consejo_nube_cartas` (1–20), `imagen_recibo_caduca_horas` (0–72), `cambio_en_monton`
-  (fuera, espera, publicable), `salida_activa`, `salida_piezas_por_sesion` (1–10). Lo que gasta dinero o
-  cambia motores (video, historias, `imagen_motores`) **no** entra: sigue en la hoja.
+  (fuera, espera, publicable), `salida_activa`, `salida_piezas_por_sesion` (1–10) y, desde el 28-nov por la
+  noche (Dirección: «reactiva todo»), `escalera_activa`, `escalera_video_a_la_vez` (1–5) y `nube_ejecuta_etapas`
+  sólo con dos valores: `voz,escena,corte,prospecto` (video encendido) o `prospecto` (en pausa). Lo que
+  cambia motores o gasta por pieza (historias, `imagen_motores`) **no** entra: sigue en la hoja.
 - **Para agregar un ajuste:** una entrada en `AJUSTES_EDITOR_` (y publicar el Apps Script) y su renglón en
   `pintarReglasSala` de `index.html`. Sin las dos cosas, el botón contesta «todavía no se puede cambiar
   desde aquí» y no cambia nada.
@@ -172,5 +174,6 @@ Para volver a pausar el video: `nube_ejecuta_etapas` = `prospecto`.
 
 No sube dos veces (si el peldaño ya existe en IDEAS o ya tiene tira, se salta) y sin lectura del
 montón no sube nada. Apagarla: `escalera_activa` = 0 (lo ya subido se queda). Código:
-`peldanos` y `subir_escalera` en `nube/sala_arranque.py`. Pendiente: su botón en la puerta Ajustes
-(hay que agregarla a `AJUSTES_EDITOR_` en el Apps Script vivo).
+`peldanos` y `subir_escalera` en `nube/sala_arranque.py`. Desde el 28-nov por la noche la escalera
+(`escalera_activa`), el video (`nube_ejecuta_etapas`: encendido o en pausa) y cuántos carruseles
+se animan a la vez (`escalera_video_a_la_vez`, 1–5) se cambian con un toque en la puerta Ajustes.

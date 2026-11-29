@@ -313,7 +313,10 @@ var AJUSTES_EDITOR_ = {
   imagen_recibo_caduca_horas: { tipo: 'entero', min: 0, max: 72, desc: 'horas que una imagen pedida puede tardar antes de volver a pedirla; 0 = nunca (Ajustes de la Sala)' },
   cambio_en_monton:           { tipo: 'lista', opciones: ['fuera', 'espera', 'publicable'], desc: 'qué hace el montón con una pieza con cambio pedido: fuera, espera o publicable (Ajustes de la Sala)' },
   salida_activa:              { tipo: 'si_no', desc: '1 = se arman paquetes para publicar; 0 = en pausa (Ajustes de la Sala)' },
-  salida_piezas_por_sesion:   { tipo: 'entero', min: 1, max: 10, desc: 'piezas a las que el consejo les escribe texto por sesión (Ajustes de la Sala)' }
+  salida_piezas_por_sesion:   { tipo: 'entero', min: 1, max: 10, desc: 'piezas a las que el consejo les escribe texto por sesión (Ajustes de la Sala)' },
+  escalera_activa:            { tipo: 'si_no', desc: '1 = toda idea nace como lámina y lo aprobado sube a carrusel y a video; 0 = apagada (Ajustes de la Sala)' },
+  escalera_video_a_la_vez:    { tipo: 'entero', min: 1, max: 5, desc: 'carruseles de la escalera que se animan en video a la vez (Ajustes de la Sala)' },
+  nube_ejecuta_etapas:        { tipo: 'lista', opciones: ['voz,escena,corte,prospecto', 'prospecto'], desc: 'video encendido = voz,escena,corte,prospecto; en pausa = prospecto (Ajustes de la Sala)' }
 };
 /* El valor ya limpio (texto) o null si ese nombre no es un ajuste de editor o el valor no es de los suyos. */
 function ajusteDeEditor_(nombre, valor) {
