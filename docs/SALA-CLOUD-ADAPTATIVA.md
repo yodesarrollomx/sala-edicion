@@ -31,3 +31,10 @@ Dirección pidió historias de 15 s en una sola toma, con personajes que se guar
 - `datos/universo/universo.json` guarda formato, vértices del negocio, personajes, lugares e historias. Es la semilla; la meta es que viva en el Sheet y se edite desde la Sala. El código no contiene texto de contenido.
 - `nube/piloto_omni.py <historia>` arma el prompt, pasa el veto de ubicaciones y genera. `--simular` no llama a nadie.
 - `.github/workflows/sala-piloto-omni.yml` lo corre sólo a mano. No pasa por la COLA ni por `nube_ejecuta_etapas`: la producción de video sigue en pausa. Sube el MP4 a Drive (`_PILOTOS`) y lo deja como artefacto.
+
+## Escena hablada (29-nov-2026)
+
+Una escena abierta con `voz: integrada` (la escalera, con `escalera_video_hablado` = 1 y Omni autorizado) no
+entra a la selección de arriba: la hace sólo `omni_flash`, con el audio del modelo conservado, y no cae a Wan
+ni a `codigo`. Se identifica como `video_hablado`. Detalle en `docs/SALA-CORTA-20261109.md`, «Video con voz
+integrada».

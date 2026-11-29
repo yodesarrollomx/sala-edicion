@@ -107,3 +107,103 @@ class AdaptativaTests(unittest.TestCase):
             self.assertFalse(e.exception.intermitente)
         with patch.dict('os.environ',{'GEMINI_API_KEY':''}), self.assertRaises(MotorError):o.llamar('POST','interactions',{})
 if __name__=='__main__':unittest.main()
+
+
+class EscenaHabladaTests(unittest.TestCase):
+    """29-nov-2026 · Dirección: el video trae su voz integrada, con los labios en sincronía (Omni)."""
+    def setUp(self):
+        self.rows=[dict(etapa='escena',motor='wan_hf',encendido=1,costo=0,tope_dia=2,orden=1)]
+        self.t={'id':'x:escena:1:abcdef12','pieza':'x','item':'1','evidencia':{'voz':'integrada','dice':'Hola a todos.'}}
+        self.r={'omni_flash_tope_dia':'2'}
+    def test_solo_omni_sin_esperar_voz_y_reserva_antes_de_gastar(self):
+        usados=[]
+        with patch('sala_puntajes.leer',return_value={'etapas':{}}), \
+             patch('motores.escena_omni.producir_hablada',return_value=('h.mp4',{'segundos_pedidos':6,'volumen_db':-20.0})) as omni, \
+             patch('motores.escena_wan_hf.producir') as wan, patch('motores.escena_codigo.producir') as codigo:
+            ruta,motor,extra=a.escena(self.t,self.r,self.rows,{},'/tmp',[],usados.append)
+        self.assertEqual(('h.mp4','omni_flash',['omni_flash']),(ruta,motor,usados))
+        self.assertEqual(('video_hablado','integrada',True),(extra['formato'],extra['voz'],extra['generativa']))
+        self.assertEqual(6,extra['segundos_pedidos']); self.assertIn('pago',extra['cuota'])
+        omni.assert_called_once(); wan.assert_not_called(); codigo.assert_not_called()
+    def test_sin_permiso_o_con_el_tope_gastado_espera_sin_gastar(self):
+        usados=[]
+        gastado=[dict(etapa='escena',estado='hecho',evidencia={'usos_motores':{'2026-01-01':{'omni_flash':2}}})]
+        with patch('sala_puntajes.leer',return_value={'etapas':{}}), patch('motores.escena_omni.producir_hablada') as omni, \
+             patch('motores.escena_codigo.producir') as codigo, patch.object(m,'_hoy_prefijo',return_value='2026-01-01'):
+            for reglas,cola in (({},[]),({'omni_flash_tope_dia':'2','motores_vetados':'omni_flash'},[]),(self.r,gastado)):
+                with self.assertRaises(MotorError) as e:a.escena(self.t,reglas,self.rows,{},'/tmp',cola,usados.append)
+                self.assertTrue(e.exception.intermitente)
+        self.assertEqual([],usados); omni.assert_not_called(); codigo.assert_not_called()
+    def test_una_lamina_que_falla_tres_veces_deja_de_reintentarse_y_la_cuota_siempre_espera(self):
+        fallo=lambda:{'motor':'omni_flash','estado':'fallo'}
+        with patch('sala_puntajes.leer',return_value={'etapas':{}}), \
+             patch('motores.escena_omni.producir_hablada',side_effect=MotorError('toma muda',intermitente=True)):
+            with self.assertRaises(MotorError) as e:a.escena(self.t,self.r,self.rows,{},'/tmp',[])
+            self.assertTrue(e.exception.intermitente); self.assertEqual('fallo',e.exception.intentos[0]['estado'])
+            t=dict(self.t,evidencia=dict(self.t['evidencia'],intentos_motores=[fallo(),fallo()]))
+            with self.assertRaises(MotorError) as e:a.escena(t,self.r,self.rows,{},'/tmp',[])
+            self.assertFalse(e.exception.intermitente,'a la tercera queda en fallo, a la vista')
+        cuota=MotorError('sin saldo',intermitente=True); cuota.esperar=True
+        with patch('sala_puntajes.leer',return_value={'etapas':{}}), patch('motores.escena_omni.producir_hablada',side_effect=cuota):
+            with self.assertRaises(MotorError) as e:a.escena(t,self.r,self.rows,{},'/tmp',[])
+            self.assertTrue(e.exception.intermitente); self.assertEqual('cuota',e.exception.intentos[0]['estado'])
+        rechazo=MotorError('omni_flash 400: imagen rechazada')
+        with patch('sala_puntajes.leer',return_value={'etapas':{}}), patch('motores.escena_omni.producir_hablada',side_effect=rechazo):
+            with self.assertRaises(MotorError) as e:a.escena(self.t,self.r,self.rows,{},'/tmp',[])
+            self.assertFalse(e.exception.intermitente,'un rechazo de Google no se reintenta solo')
+    def test_frase_segundos_parecido_y_texto_del_pedido(self):
+        from motores import escena_omni as o
+        self.assertEqual([4,7,8,15],[o.segundos_de_frase(' '.join(['p']*n)) for n in (3,11,14,31)])
+        for malo in ('',' '.join(['p']*32)):
+            with self.assertRaises(MotorError):o.segundos_de_frase(malo)
+        self.assertEqual(1.0,o.parecido('cuantas versiones caben en una sobremesa','¿Cuántas versiones caben en una sobremesa?'))
+        self.assertLess(o.parecido('hola mundo','¿Cuántas versiones caben en una sobremesa?'),o.PARECIDO_MINIMO)
+        texto=o.prompt_hablado({'ve':'Una familia en la mesa.','dice':'Hola a todos.'},{'escalera_video_direccion':'Voz de mujer.'})
+        for trozo in ('first frame','No scene cuts','«Hola a todos.»','lips in sync','Mexican Spanish','No music, no second voice','Una familia en la mesa.','DIRECTOR NOTE: Voz de mujer.'):
+            self.assertIn(trozo,texto)
+        self.assertNotIn('No dialogue',texto); self.assertNotIn('<FIRST_FRAME>',texto)
+    def test_cuadro_vertical_lleva_la_lamina_entera(self):
+        import io
+        from PIL import Image
+        from motores import escena_omni as o
+        with tempfile.TemporaryDirectory() as tmp:
+            origen=Path(tmp)/'l.png'; im=Image.new('RGB',(720,900),(10,200,30))
+            for x in range(720):
+                for y in (0,1,2,3,896,897,898,899): im.putpixel((x,y),(255,0,0))
+            im.save(origen)
+            cuadro=Image.open(io.BytesIO(o.cuadro_vertical(origen)))
+        self.assertEqual((720,1280),cuadro.size)
+        for y in (191,1088):
+            r,g,b=cuadro.getpixel((360,y)); self.assertTrue(r>180 and g<90,'los bordes de la lámina están enteros, sin recortar')
+        r,g,b=cuadro.getpixel((360,640)); self.assertTrue(g>170 and r<60)
+    @unittest.skipUnless(__import__('shutil').which('ffmpeg'),'ffmpeg no disponible')
+    def test_la_toma_conserva_su_voz_y_una_muda_o_que_no_dice_la_frase_no_pasa(self):
+        from motores import escena_omni as o
+        def clip(audio):
+            with tempfile.TemporaryDirectory() as d:
+                ruta=Path(d)/'c.mp4'
+                subprocess.run(['ffmpeg','-v','error','-y','-f','lavfi','-i','testsrc=s=72x128:r=24:d=1','-f','lavfi','-i',audio,
+                                '-shortest','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac',str(ruta)],check=True)
+                return ruta.read_bytes()
+        con_voz=clip('sine=frequency=440:duration=1'); muda=clip('anullsrc=r=48000:cl=stereo:d=1')
+        lam={'src':'laminas/b.png','dice':'Hola a todos.','ve':'Una mesa.','nota':''}
+        def traer(trabajo,cat,destino):
+            from PIL import Image
+            Image.new('RGB',(72,90),(9,9,9)).save(destino); return lam
+        with tempfile.TemporaryDirectory() as tmp, patch.object(o,'traer_imagen',side_effect=traer), \
+             patch.object(o,'ANCHO',72), patch.object(o,'ALTO',128):
+            with patch.object(o,'generar',return_value=con_voz) as gen, patch.object(o,'oir',return_value={'transcripcion':'hola a todos','labios_en_sincronia':True,'modelo':'x'}):
+                ruta,datos=o.producir_hablada(self.t,{},{},tmp)
+            self.assertEqual(4,gen.call_args[0][1]); self.assertIn('«Hola a todos.»',gen.call_args[0][0])
+            flujos=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_entries','stream=codec_type,width,height','-of','json',str(ruta)]))['streams']
+            self.assertEqual({'video','audio'},{f['codec_type'] for f in flujos})
+            self.assertEqual((72,128),next((f['width'],f['height']) for f in flujos if f['codec_type']=='video'))
+            self.assertEqual((4,1.0,True,0.28),(datos['segundos_pedidos'],datos['oido']['parecido'],datos['oido']['labios_en_sincronia'],datos['costo_usd_aprox']))
+            with patch.object(o,'generar',return_value=con_voz), patch.object(o,'oir',return_value=None):
+                self.assertNotIn('oido',o.producir_hablada(self.t,{},{},tmp)[1],'sin oído la toma sigue su camino')
+            with patch.object(o,'generar',return_value=muda), patch.object(o,'oir') as oido:
+                with self.assertRaises(MotorError) as e:o.producir_hablada(self.t,{},{},tmp)
+                self.assertIn('muda',str(e.exception)); oido.assert_not_called()
+            with patch.object(o,'generar',return_value=con_voz), patch.object(o,'oir',return_value={'transcripcion':'otra cosa distinta'}):
+                with self.assertRaises(MotorError) as e:o.producir_hablada(self.t,{},{},tmp)
+                self.assertIn('no dijo la frase',str(e.exception))

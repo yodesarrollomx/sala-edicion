@@ -58,7 +58,13 @@ def preparar(row, plan, titulo):
         exigir(canonical(pe.get('correccion')) == canonical(ev['correccion']), 'revision_distinta')
         prop['origen'] = 'rehecha-de ' + ev['correccion']['de']
         prop['opciones']['porque'] = 'Nueva versión del corte con la corrección solicitada. Revisa voz, movimiento y sincronía antes de aprobar.'
-    if ev.get('motores_corte'):
+    if ev.get('voz') == 'integrada':
+        # Otra carta, otro nombre: en la mesa puede seguir el corte anterior de la misma pieza.
+        prop['titulo'] = titulo.strip() + ' · video con voz integrada · para revisar'
+        prop['opciones']['porque'] = ('Revisa el corte completo: cada imagen del carrusel cobra vida y dice su frase '
+                                      'con la voz del propio modelo. Fíjate en los labios, la voz y que el texto se lea. '
+                                      'Esta revisión conserva las decisiones de tus láminas.')
+    elif ev.get('motores_corte'):
         prop['opciones']['porque'] += ' Motores: ' + ', '.join(ev['motores_corte']) + '. Formatos: ' + ', '.join(ev.get('formatos_corte') or []) + '. Animación por código cuando la voz excede la toma o no hay cuota generativa; no implica aprobación.'
     contenido_valido(prop)
     return prop

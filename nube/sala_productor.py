@@ -152,6 +152,28 @@ def escalera_video(reglas):
     return activa and {'escena', 'corte'} <= etapas
 
 
+def video_hablado(reglas):
+    """29-nov-2026 · Dirección: «un modelo donde se vea que se mueven los labios en sincronía, que
+    ya venga el video y la voz integrado». El video de la escalera sale así cuando Dirección lo
+    pide (REGLAS `escalera_video_hablado`) Y autoriza el gasto de Omni (`omni_flash_tope_dia` > 0,
+    sin veto). Si falta cualquiera de las dos, sigue el camino de voz aparte."""
+    reglas = reglas or {}
+    if not escalera_video(reglas):
+        return False
+    if str(reglas.get('escalera_video_hablado', '0')).strip().lower() not in ('1', 'si', 'sí', 'true'):
+        return False
+    import sala_adaptativa
+    vetos = {x.strip() for x in str(reglas.get('motores_vetados', '')).split(',')}
+    return 'omni_flash' not in vetos and sala_adaptativa.tope_pago(reglas, 'omni_flash') > 0
+
+
+def version_hablada(ver):
+    """La versión de una escena HABLADA de esa misma imagen: otra identidad en la COLA, para que
+    no se confunda con la escena muda ya hecha de la lámina (y el corte, que se deriva de ellas,
+    también sea otro). Parte de la huella del catálogo; no la sustituye."""
+    return hashlib.md5(('%s:voz-integrada' % ver).encode('utf-8')).hexdigest()[:8]
+
+
 def paquetes_del_monton(leer=None):
     """Nombres de las piezas con paquete armado. Sin lectura confiable se lanza la excepción: quien
     llama decide no subir nada a ciegas (INVIOLABLE 4)."""
@@ -196,6 +218,19 @@ def trabajos_a_retirar(cola, retiradas):
              'bloqueado_por': ('escalera: ' + str(retiradas[str(t.get('pieza'))]))[:200]}
             for t in cola if t.get('id') and str(t.get('pieza')) in (retiradas or {})
             and t.get('estado') == 'pendiente' and t.get('etapa') in ('escena', 'voz', 'corte')]
+
+
+def trabajos_sustituidos(cola, subidas, hablado):
+    """Escena, voz y corte PENDIENTES de un carrusel de la escalera que quedaron de la OTRA forma de
+    animarlo: de voz aparte cuando ya va con voz integrada, o al revés. Se cierran para no gastar
+    en un video que ya no se va a armar así. Lo hecho, lo que corre y las correcciones pedidas
+    por un editor no se tocan."""
+    return [{'id': t.get('id'), 'estado': 'fallo',
+             'bloqueado_por': 'escalera: lo sustituye el video con voz %s' % ('integrada' if hablado else 'aparte')}
+            for t in cola if t.get('id') and str(t.get('pieza')) in (subidas or ())
+            and t.get('estado') == 'pendiente' and t.get('etapa') in ('escena', 'voz', 'corte')
+            and not (t.get('evidencia') or {}).get('correccion')
+            and ((t.get('evidencia') or {}).get('voz') == 'integrada') != bool(hablado)]
 
 
 def limitar_escalera(nuevos, cola, subidas, tope):
@@ -266,6 +301,7 @@ def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True, paquetes=No
             continue
         marcas = marcas_de(dia, pid)
         cruda = tira
+        hablado = False
         if tira:
             try:
                 tira = produccion.resolver_tira(tira,
@@ -285,7 +321,14 @@ def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True, paquetes=No
                     continue
                 if subidas is not None:
                     subidas.add(familia)
-                diario.append('escalera: el carrusel %s ya está aprobado y empacado; sube a video sin guion ni imágenes nuevas' % familia)
+                hablado = video_hablado(reglas)
+                diario.append('escalera: el carrusel %s ya está aprobado y empacado; sube a video sin guion ni imágenes nuevas%s'
+                              % (familia, ' y con la voz integrada (Omni)' if hablado else ''))
+        # Con voz integrada cada lámina es UNA toma que ya habla: no se abre voz aparte, y la
+        # versión es otra para no pisar la escena muda que la lámina pudo tener.
+        etapas = ('escena',) if hablado else ('escena', 'voz')
+        marca_voz = {'voz': 'integrada'} if hablado else {}
+        ver_de = version_hablada if hablado else (lambda v: v)
         estados = []
 
         for i, lam in enumerate(laminas):
@@ -299,7 +342,9 @@ def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True, paquetes=No
                 estados[-1] = 'pendiente'
                 diario.append('lámina sin insumo identificable; no se encola')
                 continue
+            ver = ver_de(ver)
             extra = {'n_real': True, **datos_lamina(lam_t)} if lam_t else datos_lamina(lam)
+            extra.update(marca_voz)
 
             if lam_t and lam_t.get('reemplazo_modelo'):
                 estados[-1] = 'pendiente'
@@ -307,7 +352,7 @@ def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True, paquetes=No
                 continue
             if marca == 'si':
                 # Invariante 51: se abre ESTA rama, sin esperar a las hermanas.
-                for etapa in ('escena', 'voz'):
+                for etapa in etapas:
                     tid = '%s:%s:%s:%s' % (familia, etapa, item, ver)
                     if tid in ya:
                         continue
@@ -352,15 +397,15 @@ def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True, paquetes=No
                 (listas if ok else faltan).append(lt)
             # Toda rama aprobada avanza, incluso fuera de la tarjeta actual.
             for lt in listas:
-                n, h = str(lt.get('n')), huella_insumo(lt, cat)[0]
-                for etapa in ('escena', 'voz'):
+                n, h = str(lt.get('n')), ver_de(huella_insumo(lt, cat)[0])
+                for etapa in etapas:
                     tid = '%s:%s:%s:%s' % (familia, etapa, n, h)
                     if tid in ya or tid in nuevos_ids:
                         continue
                     nuevos.append({'id': tid, 'pieza': familia, 'etapa': etapa, 'item': n,
                                    'estado': 'pendiente', 'prioridad': 5, 'pidio': 'productor-nube',
                                    'evidencia': {'de': pid, 'lamina': n, 'n_real': True,
-                                                 **datos_lamina(lt)}})
+                                                 **datos_lamina(lt), **marca_voz}})
                     nuevos_ids.add(tid)
             if isinstance(tira.get('guion'), str):
                 diario.append('el corte de %s NO se abre: guion heredado sin lista visual confirmada' % familia)
@@ -372,23 +417,23 @@ def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True, paquetes=No
                 continue
             lam_ev = []
             for lt in listas:
-                n, h = str(lt.get('n')), huella_insumo(lt, cat)[0]
+                n, h = str(lt.get('n')), ver_de(huella_insumo(lt, cat)[0])
                 lam_ev.append({'item': n, 'huella': h})
-                for etapa in ('escena', 'voz'):   # lo aprobado antes que aún no tiene escena/voz
+                for etapa in etapas:   # lo aprobado antes que aún no tiene escena/voz
                     tid = '%s:%s:%s:%s' % (familia, etapa, n, h)
                     if tid in ya or tid in nuevos_ids:
                         continue
                     nuevos.append({'id': tid, 'pieza': familia, 'etapa': etapa, 'item': n,
                                    'estado': 'pendiente', 'prioridad': 5, 'pidio': 'productor-nube',
                                    'evidencia': {'de': pid, 'lamina': n, 'n_real': True,
-                                                 **datos_lamina(lt)}})
+                                                 **datos_lamina(lt), **marca_voz}})
                     nuevos_ids.add(tid)
             ver_pieza = hashlib.md5(json.dumps(lam_ev, sort_keys=True).encode()).hexdigest()[:8]
             tid = '%s:corte:completo:%s' % (familia, ver_pieza)
             if tid not in ya:
                 nuevos.append({'id': tid, 'pieza': familia, 'etapa': 'corte', 'item': 'completo',
                                'estado': 'pendiente', 'prioridad': 7, 'pidio': 'productor-nube',
-                               'evidencia': {'de': pid, 'laminas': lam_ev}})
+                               'evidencia': {'de': pid, 'laminas': lam_ev, **marca_voz}})
                 diario.append('abre el corte de %s (las %d láminas de la pieza)' % (familia, len(lam_ev)))
             continue
         todas_si = bool(estados) and all(e == 'si' for e in estados)
@@ -514,6 +559,11 @@ def main():
     for f in en_espera:
         sala.avisar('   · escalera: %s espera su turno para video (REGLAS escalera_video_a_la_vez)' % f)
     sobrantes = trabajos_a_retirar(cola, retiradas)
+    sustituidos = trabajos_sustituidos(cola, subidas, video_hablado(reglas))
+    if sustituidos:
+        sala.avisar('   · escalera: %d trabajo(s) pendientes quedaron de la otra forma de animar (voz aparte / integrada) y se cierran'
+                    % len(sustituidos))
+        sobrantes += sustituidos
     if sobrantes:
         if args.simular:
             sala.avisar('— simulación — cerraría %d trabajo(s) de carruseles que ya no suben a video' % len(sobrantes))

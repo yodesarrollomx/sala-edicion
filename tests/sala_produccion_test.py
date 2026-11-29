@@ -192,6 +192,49 @@ class EscaleraVideoTests(unittest.TestCase):
         self.assertEqual(subidas, {"pieza"})
         self.assertTrue(any("sube a video sin guion ni imágenes nuevas" in l for l in log))
 
+    def test_con_voz_integrada_abre_solo_tomas_habladas_y_un_corte_distinto(self):
+        """29-nov-2026 · Dirección: «que ya venga el video y la voz integrado». Con el permiso de
+        gasto, cada lámina es UNA toma que ya habla: no se abre voz aparte y la identidad es otra."""
+        hablado = dict(self.ON, escalera_video_hablado='1', omni_flash_tope_dia='10')
+        aparte, _ = self.plan(tira("Carrusel", count=1), self.ON, {"Pieza sintética"})
+        jobs, log = self.plan(tira("Carrusel", count=1), hablado, {"Pieza sintética"})
+        self.assertEqual({j["etapa"] for j in jobs}, {"escena", "corte"})
+        self.assertTrue(all(j["evidencia"].get("voz") == "integrada" for j in jobs))
+        self.assertEqual({j["id"] for j in jobs} & {j["id"] for j in aparte}, set(), "no pisa los trabajos de voz aparte")
+        escena = next(j for j in jobs if j["etapa"] == "escena")
+        corte = next(j for j in jobs if j["etapa"] == "corte")
+        self.assertRegex(escena["id"], r"^pieza:escena:[0-9]+:[a-f0-9]{8}$")
+        self.assertRegex(corte["id"], r"^pieza:corte:completo:[a-f0-9]{8}$")
+        self.assertEqual(corte["evidencia"]["laminas"], [{"item": escena["item"], "huella": escena["id"].split(":")[-1]}])
+        self.assertEqual(escena["evidencia"].get("src"), "laminas/b.png", "la toma parte de la MISMA imagen aprobada")
+        self.assertTrue(any("voz integrada" in l for l in log))
+
+    def test_sin_permiso_de_gasto_o_con_omni_vetado_sigue_la_voz_aparte(self):
+        for rules in (dict(self.ON, escalera_video_hablado='1'),
+                      dict(self.ON, escalera_video_hablado='1', omni_flash_tope_dia='0'),
+                      dict(self.ON, escalera_video_hablado='1', omni_flash_tope_dia='10', motores_vetados='omni_flash'),
+                      dict(self.ON, omni_flash_tope_dia='10')):
+            jobs, _ = self.plan(tira("Carrusel", count=1), rules, {"Pieza sintética"})
+            self.assertEqual({j["etapa"] for j in jobs}, {"escena", "voz", "corte"}, rules)
+            self.assertFalse(any(j["evidencia"].get("voz") for j in jobs))
+        self.assertFalse(planner.video_hablado({'escalera_video_hablado': '1', 'omni_flash_tope_dia': '10'}),
+                         "sin escalera a video no hay video hablado")
+
+    def test_lo_pendiente_de_la_otra_forma_de_animar_se_cierra_y_lo_demas_no(self):
+        fila = lambda tid, estado, **ev: {"id": tid, "pieza": tid.split(":")[0], "etapa": tid.split(":")[1],
+                                          "estado": estado, "evidencia": ev}
+        cola = [fila("a:voz:1:viejo", "pendiente"), fila("a:escena:1:viejo", "pendiente"), fila("a:corte:completo:viejo", "pendiente"),
+                fila("a:escena:1:nuevo", "pendiente", voz="integrada"), fila("a:corte:completo:nuevo", "pendiente", voz="integrada"),
+                fila("a:escena:2:viejo", "hecho"), fila("a:voz:2:viejo", "corriendo"),
+                fila("a:escena:3:viejo", "pendiente", correccion={"de": "x"}), fila("a:prospecto:1-1:viejo", "pendiente"),
+                fila("otra:voz:1:viejo", "pendiente")]
+        out = planner.trabajos_sustituidos(cola, {"a"}, True)
+        self.assertEqual([x["id"] for x in out], ["a:voz:1:viejo", "a:escena:1:viejo", "a:corte:completo:viejo"])
+        self.assertTrue(all(x["estado"] == "fallo" and x["bloqueado_por"] == "escalera: lo sustituye el video con voz integrada" for x in out))
+        vuelta = planner.trabajos_sustituidos(cola, {"a"}, False)
+        self.assertEqual([x["id"] for x in vuelta], ["a:escena:1:nuevo", "a:corte:completo:nuevo"], "al apagarla, se cierra lo hablado pendiente")
+        self.assertEqual(planner.trabajos_sustituidos(cola, set(), True), [])
+
     def test_no_sube_sin_paquete_con_la_escalera_apagada_con_el_video_en_pausa_ni_con_guion_heredado(self):
         self.assertEqual(self.plan(tira("Carrusel", count=1), self.ON, set())[0], [])
         self.assertEqual(self.plan(tira("Carrusel", count=1), {}, {"Pieza sintética"})[0], [])
