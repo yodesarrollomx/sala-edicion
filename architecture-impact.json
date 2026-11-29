@@ -1,15 +1,16 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "La prueba a mano de video hablado (sala-prueba-hablada.yml) no encontraba la lámina: le faltaba leer la versión de datos de la nube, que es donde viven las tiras y las láminas, como hace el ejecutor. Se añade ese paso y el permiso que pide leer releases en borrador. Sin cambios de comportamiento en la línea.",
+  "summary": "La entrega de cortes ya no se cancela: el ejecutor pedía la entrega y enseguida se encadenaba a sí mismo, y como comparten turno la entrega perdía su lugar; un corte terminado no llegaba a la mesa mientras quedara trabajo (pasó con el primer video con voz integrada). Ahora la entrega se pide sólo cuando esa vuelta terminó un corte, y entonces el ejecutor no se encadena. Cambia sólo el flujo sala-ejecutor.yml.",
   "components": [
     "SYS-SALA",
+    "SVC-SALA-EJECUTOR",
     "EXT-ACTIONS"
   ],
   "tests": [
-    "python3 -m unittest discover -s tests -p '*_test.py'",
     "python3 nube/verificar.py",
+    "python3 -m unittest discover -s tests -p '*_test.py'",
     "verificar-impacto contra el atlas fijado."
   ],
-  "rollback": "Revertir el merge. El flujo sólo corre a mano."
+  "rollback": "Revertir el merge."
 }
