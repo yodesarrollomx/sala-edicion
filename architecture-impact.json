@@ -1,17 +1,18 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "Corrección del video con voz integrada: el productor leía como diccionario la evidencia de la COLA, que el Sheet devuelve como texto JSON, y la corrida real del 29-nov se cayó antes de encolar. Ahora la convierte al leer (lo ilegible cuenta como vacío) y reconoce sus propias tomas habladas. Sin cambios de comportamiento fuera de eso.",
+  "summary": "Video con voz integrada: tres formas de darle la lámina a Omni (REGLAS escalera_video_cuadro: referencia, primer_cuadro, bandas) porque la primera toma real salió como imagen fija con voz en off. La forma viaja en cada trabajo y en su identidad; cambiarla cierra lo pendiente de la anterior. Flujo nuevo, sólo a mano, sala-prueba-hablada.yml: prueba UNA lámina en hasta tres formas sin tocar la COLA, de pago y con el permiso de gasto, y deja los videos de artefacto con el informe del oído.",
   "components": [
     "SYS-SALA",
     "SVC-SALA-PRODUCTOR",
-    "SVC-SALA-EJECUTOR"
+    "SVC-SALA-EJECUTOR",
+    "EXT-ACTIONS",
+    "EXT-MOTORES-MEDIA"
   ],
   "tests": [
     "python3 -m unittest discover -s tests -p '*_test.py'",
     "python3 nube/verificar.py",
-    "verificar-impacto contra el atlas fijado.",
-    "productor en simulación contra la hoja real antes de encender el gasto"
+    "verificar-impacto contra el atlas fijado."
   ],
-  "rollback": "Revertir el merge; omni_flash_tope_dia ya está en 0 mientras se comprueba."
+  "rollback": "REGLAS escalera_video_cuadro = bandas vuelve a la forma anterior; omni_flash_tope_dia = 0 deja de gastar. O revertir el merge."
 }

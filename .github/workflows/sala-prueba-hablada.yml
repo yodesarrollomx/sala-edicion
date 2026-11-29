@@ -1,0 +1,66 @@
+# Prueba de UNA lámina hablada con Gemini Omni Flash, en una o varias formas. Sólo a mano.
+# No toca la COLA ni la mesa. ES DE PAGO (~0.07 USD por segundo, de 4 a 15 s por forma):
+# exige REGLAS omni_flash_tope_dia > 0 y prueba a lo más tres formas por corrida.
+# Los videos quedan como artefacto de la corrida (14 días).
+name: Prueba de video hablado (una lámina)
+
+on:
+  workflow_dispatch:
+    inputs:
+      trabajo:
+        description: 'Id de una escena en la COLA (pieza:escena:N:huella)'
+        required: true
+      formas:
+        description: 'Formas a probar, separadas por coma: referencia, primer_cuadro, bandas'
+        default: 'referencia,primer_cuadro'
+        required: true
+      simular:
+        description: 'Sólo mostrar lo que pediría, sin generar ni gastar'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sala-prueba-hablada
+  cancel-in-progress: false
+
+jobs:
+  prueba:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pip install --quiet pillow google-auth requests
+      - name: Probar las formas
+        working-directory: nube
+        env:
+          TRABAJO: ${{ inputs.trabajo }}
+          FORMAS: ${{ inputs.formas }}
+          SIMULAR: ${{ inputs.simular }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SALA_GAS_EXEC: ${{ secrets.SALA_GAS_EXEC }}
+          SALA_CLAVE_AGENTE: ${{ secrets.SALA_CLAVE_AGENTE }}
+          GDRIVE_SA_JSON: ${{ secrets.GDRIVE_SA_JSON }}
+        run: |
+          if [ "$SIMULAR" = "true" ]; then
+            python3 prueba_hablada.py "$TRABAJO" --formas "$FORMAS" --simular
+          else
+            python3 prueba_hablada.py "$TRABAJO" --formas "$FORMAS"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prueba-hablada
+          path: nube/salida/prueba/*.mp4
+          if-no-files-found: ignore
+          retention-days: 14

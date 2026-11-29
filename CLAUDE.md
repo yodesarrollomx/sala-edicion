@@ -65,7 +65,9 @@ labios en sincronía, que ya venga el video y la voz integrado»):** con REGLAS 
 quien sale dice la frase aprobada; el audio del modelo se conserva y el corte sólo une las tomas
 (`escena_omni.producir_hablada`, `sala_adaptativa.escena_hablada`, `sala_montador.ensamblar_hablado`). No se
 abre voz aparte. Sin el permiso de gasto sigue el camino de voz aparte. El gasto lo acota el tope diario (cada
-intento cuenta) y una lámina que falla tres veces deja de reintentarse. Detalle y límites en
+intento cuenta) y una lámina que falla tres veces deja de reintentarse. Cómo viaja la lámina a Omni lo dice
+REGLAS `escalera_video_cuadro` (`referencia`, `primer_cuadro` o `bandas`); antes de cambiarla se prueba UNA lámina
+con `sala-prueba-hablada.yml` (de pago, a mano, no toca la COLA). Detalle y límites en
 `docs/SALA-CORTA-20261109.md`, «Video con voz integrada».
 **Ese mismo día Dirección reactivó todo** («reactiva todo»): el video ya NO está en pausa
 (`nube_ejecuta_etapas` = `voz,escena,corte,prospecto`; productor y ejecutor con horario otra vez) y el

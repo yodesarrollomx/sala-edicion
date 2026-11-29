@@ -232,6 +232,25 @@ labios van con la voz y si el texto impreso se lee.
 **Límites conocidos.** La voz puede cambiar de una lámina a otra (cada imagen trae a su gente). El texto
 impreso en la lámina puede deformarse al animar. Con tope de 10, salen dos carruseles al día.
 
+**La primera toma real (29-nov, 10:59 h) y por qué hay tres formas.** «El Norte del Coeficiente», lámina 1,
+6 s, unos 0.42 USD: Omni dijo la frase exacta en español y el letrero se leyó, pero el oído la describió como
+«una imagen estática con voz en off sintetizada y música de fondo tenue»: nadie hablaba en cuadro. El modelo
+trató la lámina con su letrero y sus bandas como un cartel. Desde entonces la lámina puede viajar de tres
+formas (REGLAS `escalera_video_cuadro`):
+
+- `referencia` (la de fábrica): la lámina sólo dice quién sale y dónde; Omni filma ese mismo momento a cuadro
+  completo, sin letreros, y la persona habla a cámara. Es como se hizo el piloto que Dirección aprobó.
+- `primer_cuadro`: la lámina tal cual es el primer cuadro y cobra vida, con su letrero.
+- `bandas`: la primera que se probó (lámina centrada sobre ella misma desenfocada).
+
+`sala-prueba-hablada.yml` prueba a mano UNA lámina en hasta tres formas sin tocar la COLA (los videos quedan
+de artefacto y el oído dice de cada uno si hay movimiento real, si quien habla sale en cuadro y si los labios
+van con la voz). Es de pago y exige `omni_flash_tope_dia` > 0. Úsese antes de cambiar la forma.
+
+La forma viaja anotada en cada trabajo (`cuadro`) y en su identidad: cambiar `escalera_video_cuadro` abre
+trabajos nuevos, cierra lo pendiente de la forma anterior y una pieza nunca mezcla dos formas. La escena se
+hace con la forma con la que se planeó, no con la regla del momento.
+
 **Reactivación · 28-nov-2026 (Dirección: «reactiva todo»):** `nube_ejecuta_etapas` volvió a
 `voz,escena,corte,prospecto` y el productor y el ejecutor recuperaron su horario en
 `sala-cada-hora.yml`. `semillero_activo` ya estaba en 1 (lo frena sólo `semillero_minimo_monton`).

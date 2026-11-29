@@ -208,6 +208,15 @@ class EscaleraVideoTests(unittest.TestCase):
         self.assertEqual(corte["evidencia"]["laminas"], [{"item": escena["item"], "huella": escena["id"].split(":")[-1]}])
         self.assertEqual(escena["evidencia"].get("src"), "laminas/b.png", "la toma parte de la MISMA imagen aprobada")
         self.assertTrue(any("voz integrada" in l for l in log))
+        # La forma de darle la lámina a Omni viaja en cada trabajo y en su identidad: cambiarla abre
+        # trabajos nuevos (una pieza nunca mezcla dos formas) y «bandas» conserva la del 29-nov.
+        self.assertEqual({j["evidencia"].get("cuadro") for j in jobs}, {"referencia"})
+        otra, _ = self.plan(tira("Carrusel", count=1), dict(hablado, escalera_video_cuadro='primer_cuadro'), {"Pieza sintética"})
+        self.assertEqual({j["evidencia"].get("cuadro") for j in otra}, {"primer_cuadro"})
+        self.assertEqual({j["id"] for j in jobs} & {j["id"] for j in otra}, set())
+        self.assertEqual(planner.version_hablada("a1b2c3d4"), planner.version_hablada("a1b2c3d4", "bandas"))
+        self.assertEqual(planner.version_hablada("a1b2c3d4", "bandas"), hashlib.md5(b"a1b2c3d4:voz-integrada").hexdigest()[:8])
+        self.assertNotEqual(planner.version_hablada("a1b2c3d4", "referencia"), planner.version_hablada("a1b2c3d4", "bandas"))
 
     def test_sin_permiso_de_gasto_o_con_omni_vetado_sigue_la_voz_aparte(self):
         for rules in (dict(self.ON, escalera_video_hablado='1'),
@@ -249,6 +258,17 @@ class EscaleraVideoTests(unittest.TestCase):
                          ["a:escena:1:vieja", "a:escena:3:nada", "a:escena:4:nulo", "a:escena:5:rota", "a:escena:6:lista", "a:escena:7:sin"],
                          "la hablada y la corrección se respetan; lo demás es de la forma anterior")
         self.assertEqual([x["id"] for x in planner.trabajos_sustituidos(cola, {"a"}, False)], ["a:escena:1:hablada"])
+
+    def test_cambiar_la_forma_de_darle_la_lamina_cierra_lo_pendiente_de_la_forma_anterior(self):
+        base = {"pieza": "a", "etapa": "escena", "estado": "pendiente"}
+        cola = [dict(base, id="a:escena:1:sin", evidencia=json.dumps({"voz": "integrada"})),          # 29-nov: sin anotar = bandas
+                dict(base, id="a:escena:2:ban", evidencia=json.dumps({"voz": "integrada", "cuadro": "bandas"})),
+                dict(base, id="a:escena:3:ref", evidencia=json.dumps({"voz": "integrada", "cuadro": "referencia"})),
+                dict(base, id="a:escena:4:hecha", estado="hecho", evidencia=json.dumps({"voz": "integrada"}))]
+        ids = lambda cuadro: [x["id"] for x in planner.trabajos_sustituidos(cola, {"a"}, True, cuadro)]
+        self.assertEqual(ids("referencia"), ["a:escena:1:sin", "a:escena:2:ban"])
+        self.assertEqual(ids("bandas"), ["a:escena:3:ref"])
+        self.assertEqual(ids(None), [], "sin forma dicha no se cierra nada por la forma")
 
     def test_no_sube_sin_paquete_con_la_escalera_apagada_con_el_video_en_pausa_ni_con_guion_heredado(self):
         self.assertEqual(self.plan(tira("Carrusel", count=1), self.ON, set())[0], [])
