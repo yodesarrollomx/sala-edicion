@@ -152,3 +152,20 @@ modificar y cambiar el comportamiento», y que cualquiera lo sepa usar.
 **Semillero por demanda.** `semillero_minimo_monton` = N: la nube sólo propone ideas nuevas si el montón
 tiene menos de N piezas listas (con paquete y sin publicar). `0` quita la condición. Si no puede leer el
 montón, no siembra a ciegas y lo dice en la corrida.
+
+## La escalera · 28-nov-2026
+
+Dirección: «todo sigue desde la misma semilla». Antes cada idea nacía con un formato sorteado
+(lámina, carrusel o reel) y los tres caminos no se tocaban. Con REGLAS `escalera_activa` = 1:
+
+1. **Toda semilla nace como lámina** (el semillero ya no propone carruseles ni reels).
+2. **La lámina aprobada sube a carrusel.** Cuando una pieza de una lámina ya tiene su paquete, el
+   arranque anota en IDEAS la misma idea como carrusel (`<slug>-carrusel`, estado `elegida`,
+   nota «sube por la escalera…») y la arranca: guion de cinco y lámina 1. A lo más 2 por corrida.
+3. **El carrusel aprobado sube a video**: definido, pero no se ejecuta mientras el video siga en
+   pausa (`nube_ejecuta_etapas`). Reactivarlo lo pide Dirección.
+
+No sube dos veces (si el peldaño ya existe en IDEAS o ya tiene tira, se salta) y sin lectura del
+montón no sube nada. Apagarla: `escalera_activa` = 0 (lo ya subido se queda). Código:
+`peldanos` y `subir_escalera` en `nube/sala_arranque.py`. Pendiente: su botón en la puerta Ajustes
+(hay que agregarla a `AJUSTES_EDITOR_` en el Apps Script vivo).

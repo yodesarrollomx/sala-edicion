@@ -149,5 +149,47 @@ class LatidosDeclaradosTests(unittest.TestCase):
                     self.assertEqual(veces, sum(veces_al_dia(c.strip()) for c in cron.split(';')))
 
 
+
+class Escalera(unittest.TestCase):
+    """28-nov-2026 · Dirección: «todo sigue desde la misma semilla»."""
+
+    def setUp(self):
+        import sala_arranque
+        self.a = sala_arranque
+        self.tiras = [
+            {'pieza': 'Mesa vacía', 'pieza_slug': 'mesa-vacia', 'formato': 'Lámina', 'promesa': 'p',
+             'guion': [{'n': 1, 'dice': 'Tu terreno habla'}]},
+            {'pieza': 'Mesa vacía', 'pieza_slug': 'mesa-vacia', 'formato': 'Lámina'},      # otra versión
+            {'pieza': 'Sin aprobar', 'pieza_slug': 'sin-aprobar', 'formato': 'Lámina'},
+            {'pieza': 'Ya es carrusel', 'pieza_slug': 'ya-es-carrusel', 'formato': 'Carrusel'},
+            {'pieza': 'Vieja', 'formato': None}, 'roto']
+        self.exp = {'Mesa vacía': {'paquete': {'carpeta': 'x'}}, 'Sin aprobar': {},
+                    'Ya es carrusel': {'paquete': {}}, 'Vieja': {'paquete': {}}}
+        self.ideas = [{'id': 'mesa-vacia', 'titulo': 'Mesa vacía', 'premisa': 'tema-1'}]
+
+    def test_solo_sube_la_lamina_aprobada_y_una_vez(self):
+        out = self.a.peldanos(self.tiras, self.exp, self.ideas, set(), '2026-11-28')
+        self.assertEqual([o['id'] for o in out], ['mesa-vacia-carrusel'])
+        o = out[0]
+        self.assertEqual((o['formato'], o['estado'], o['premisa']), ('Carrusel', 'elegida', 'tema-1'))
+        self.assertIn('Tu terreno habla', o['bajada'])
+        self.assertEqual(self.a.slug(o['titulo']), o['id'])        # el arranque la reconoce por título o id
+        self.assertEqual(self.a.peldanos(self.tiras, self.exp, self.ideas + out, set(), 'h'), [])
+        self.assertEqual(self.a.peldanos(self.tiras, self.exp, self.ideas, {'mesa-vacia-carrusel'}, 'h'), [])
+
+    def test_tope_y_slug_largo(self):
+        tiras = [{'pieza': 'Pieza %d con un nombre larguísimo que no cabe en cuarenta' % k, 'formato': 'lamina'}
+                 for k in range(5)]
+        exp = {t['pieza']: {'paquete': {}} for t in tiras}
+        out = self.a.peldanos(tiras, exp, [], set(), 'h')
+        self.assertEqual(len(out), self.a.ESCALERA_POR_CORRIDA)
+        for o in out:
+            self.assertLessEqual(len(o['id']), 40)
+            self.assertTrue(o['id'].endswith('-carrusel'))
+
+    def test_apagada_por_defecto(self):
+        self.assertFalse(self.a.escalera_activa({}))
+        self.assertTrue(self.a.escalera_activa({'escalera_activa': '1'}))
+
 if __name__ == '__main__':
     unittest.main()

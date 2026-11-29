@@ -194,6 +194,8 @@ def semillero(simular, reglas, cola):
                 continue
             existentes.add(iid)
             fmt = str(x.get('formato') or 'Lámina').strip().capitalize()
+            if escalera_activa(reglas):
+                fmt = 'Lámina'                       # toda semilla empieza en el primer peldaño
             nuevas.append({'premisa': tm.get('id'), 'id': iid, 'titulo': x['titulo'][:90],
                            'bajada': str(x.get('bajada') or '')[:200],
                            'formato': fmt if fmt.lower() in N_LAMINAS else 'Lámina',
@@ -219,6 +221,79 @@ def semillero(simular, reglas, cola):
     return 0
 
 
+# ───────────────────────────── la escalera (28-nov-2026) ─────────────────────────────
+# Dirección: «todo sigue desde la misma semilla». Una idea ya no nace con su formato sorteado:
+# nace como LÁMINA; cuando esa lámina queda aprobada y empacada, la MISMA idea sube a CARRUSEL
+# (cinco láminas, como historieta). El tercer peldaño es el video, que sigue en pausa con el resto
+# del video: un carrusel aprobado no sube solo. REGLAS `escalera_activa` = 1 la enciende.
+SUBE = {'lámina': 'Carrusel', 'lamina': 'Carrusel'}
+ESCALERA_POR_CORRIDA = 2                              # peldaños nuevos por corrida: no vaciar el cupo de imágenes
+
+
+def escalera_activa(reglas):
+    return str((reglas or {}).get('escalera_activa', '0')).strip().lower() in ('1', 'si', 'sí', 'true')
+
+
+def peldanos(tiras, expedientes, ideas, con_tira, hoy, tope=ESCALERA_POR_CORRIDA):
+    """Las ideas que suben un peldaño: filas listas para IDEAS. No escribe ni llama a nadie.
+
+    Sube la pieza cuyo formato tiene peldaño siguiente y que ya tiene paquete (todas sus láminas
+    aprobadas por el consejo o los editores, y su texto). No sube dos veces: si la idea del
+    peldaño ya existe o ya tiene tira, se salta."""
+    ideas = [i for i in (ideas or []) if isinstance(i, dict)]
+    ids = {slug(i.get('id')) for i in ideas} | {slug(i.get('titulo')) for i in ideas}
+    por_slug = {slug(i.get('id')): i for i in ideas}
+    out, vistos = [], set()
+    for t in tiras or []:
+        if not isinstance(t, dict):
+            continue
+        destino = SUBE.get(str(t.get('formato') or '').strip().lower())
+        nombre = str(t.get('pieza') or '').strip()
+        s = slug(t.get('pieza_slug') or nombre)
+        if not destino or not nombre or s in vistos:
+            continue
+        vistos.add(s)
+        exp = (expedientes or {}).get(nombre)
+        if not (isinstance(exp, dict) and isinstance(exp.get('paquete'), dict)):
+            continue
+        sufijo = '-' + slug(destino)
+        nuevo = s[:40 - len(sufijo)].strip('-') + sufijo
+        if nuevo in ids or nuevo in (con_tira or ()):
+            continue
+        dice = next((str(l.get('dice')) for l in (t.get('guion') or t.get('laminas') or [])
+                     if isinstance(l, dict) and l.get('dice')), '') or str(t.get('promesa') or '')
+        madre = por_slug.get(s) or {}
+        ids.add(nuevo)
+        out.append({'premisa': madre.get('premisa') or '', 'id': nuevo,
+                    'titulo': '%s · %s' % (nombre[:76], destino.lower()),
+                    'bajada': ('La misma idea de la lámina ya aprobada, contada en cinco como historieta: «%s»' % dice)[:200],
+                    'formato': destino, 'estado': 'elegida', 'creada': hoy,
+                    'nota': 'sube por la escalera desde la lámina aprobada %s' % s})
+        if len(out) >= max(0, tope):
+            break
+    return out
+
+
+def subir_escalera(ideas, con_tira, hoy, simular):
+    """Anota en IDEAS los peldaños que tocan y los devuelve para arrancarlos en esta misma corrida.
+    Sin lectura confiable del montón no sube nada (INVIOLABLE 4)."""
+    try:
+        from sala_salida import leer_expedientes
+        expedientes = leer_expedientes()
+    except Exception as e:                           # noqa: BLE001
+        sala.avisar('· escalera: no pude leer el montón (%s); nada sube a ciegas' % sala.redactar(str(e))[:120])
+        return []
+    tiras = [_leer(TIRAS / (tid + '.json'), {}) for tid in (_leer(TIRAS / 'index.json', []) or [])]
+    nuevas = peldanos(tiras, expedientes, ideas, con_tira, hoy)
+    for n in nuevas:
+        sala.avisar('· escalera: «%s» sube a %s' % (n['titulo'], n['formato']))
+    if nuevas and not simular:
+        sala.post('ideas', forzar=1, filas=nuevas)
+    if not nuevas:
+        sala.avisar('· escalera: ninguna lámina aprobada espera subir')
+    return nuevas
+
+
 # ───────────────────────────── el arranque (#21) ─────────────────────────────
 def arranque(simular, reglas, cola, tope):
     from sala_mesa import producir_tomas, guardia, vetadas
@@ -226,6 +301,11 @@ def arranque(simular, reglas, cola, tope):
     hoy = sala.hoy_hermosillo()
     con_tira = slugs_con_tira()
     n_tomas = int(float(str(reglas.get('mesa_tomas_por_lamina') or 2)))
+    if escalera_activa(reglas):
+        try:
+            ideas = list(ideas) + subir_escalera(ideas, con_tira, hoy, simular)
+        except sala.SalaError as e:
+            sala.avisar('· escalera: el Sheet no guardó el peldaño (%s); se reintenta' % sala.redactar(str(e))[:120])
     pend = [i for i in ideas if re.search(r'elegida|produccion', str(i.get('estado') or ''))
             and slug(i.get('id')) not in con_tira and slug(i.get('titulo')) not in con_tira]
     sala.avisar('ideas elegidas sin arrancar: %d' % len(pend))
