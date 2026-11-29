@@ -36,19 +36,29 @@
    "source_location": "sala-actual"
   },
   {
-   "id": "consejo",
-   "label": "Roast Room (consejo virtual)",
-   "norm_label": "roast room (consejo virtual)",
-   "community": 0,
-   "community_name": "Personas",
+   "id": "sala",
+   "label": "La Sala · index.html (Hoy · Publicaciones · Ajustes)",
+   "norm_label": "la sala · index.html (hoy · publicaciones · ajustes)",
+   "community": 1,
+   "community_name": "Pantalla (GitHub Pages)",
    "file_type": "doc",
    "source_file": "docs/grafos/construir.py",
    "source_location": "sala-actual"
   },
   {
-   "id": "sala",
-   "label": "La Sala · index.html (Hoy · Publicaciones · Ajustes)",
-   "norm_label": "la sala · index.html (hoy · publicaciones · ajustes)",
+   "id": "te_toca",
+   "label": "«Te toca»: cartas por decidir y el montón",
+   "norm_label": "«te toca»: cartas por decidir y el montón",
+   "community": 1,
+   "community_name": "Pantalla (GitHub Pages)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "ajustes_ui",
+   "label": "Puerta Ajustes: reglas con un toque",
+   "norm_label": "puerta ajustes: reglas con un toque",
    "community": 1,
    "community_name": "Pantalla (GitHub Pages)",
    "file_type": "doc",
@@ -76,9 +86,19 @@
    "source_location": "sala-actual"
   },
   {
+   "id": "pages",
+   "label": "Sitio en Pages (código + láminas + tiras)",
+   "norm_label": "sitio en pages (código + láminas + tiras)",
+   "community": 1,
+   "community_name": "Pantalla (GitHub Pages)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
    "id": "gas",
-   "label": "Apps Script /exec",
-   "norm_label": "apps script /exec",
+   "label": "Apps Script /exec (v84)",
+   "norm_label": "apps script /exec (v84)",
    "community": 2,
    "community_name": "Sheet + Apps Script",
    "file_type": "doc",
@@ -106,29 +126,9 @@
    "source_location": "sala-actual"
   },
   {
-   "id": "produccion",
-   "label": "PRODUCCION + BITACORA",
-   "norm_label": "produccion + bitacora",
-   "community": 2,
-   "community_name": "Sheet + Apps Script",
-   "file_type": "doc",
-   "source_file": "docs/grafos/construir.py",
-   "source_location": "sala-actual"
-  },
-  {
    "id": "reglas",
-   "label": "REGLAS",
-   "norm_label": "reglas",
-   "community": 2,
-   "community_name": "Sheet + Apps Script",
-   "file_type": "doc",
-   "source_file": "docs/grafos/construir.py",
-   "source_location": "sala-actual"
-  },
-  {
-   "id": "motores_h",
-   "label": "MOTORES",
-   "norm_label": "motores",
+   "label": "REGLAS (comportamiento)",
+   "norm_label": "reglas (comportamiento)",
    "community": 2,
    "community_name": "Sheet + Apps Script",
    "file_type": "doc",
@@ -137,8 +137,8 @@
   },
   {
    "id": "cola",
-   "label": "COLA de trabajos",
-   "norm_label": "cola de trabajos",
+   "label": "COLA de trabajos de video",
+   "norm_label": "cola de trabajos de video",
    "community": 2,
    "community_name": "Sheet + Apps Script",
    "file_type": "doc",
@@ -147,8 +147,8 @@
   },
   {
    "id": "candados",
-   "label": "CANDADOS (21)",
-   "norm_label": "candados (21)",
+   "label": "CANDADOS",
+   "norm_label": "candados",
    "community": 2,
    "community_name": "Sheet + Apps Script",
    "file_type": "doc",
@@ -157,8 +157,8 @@
   },
   {
    "id": "expedientes",
-   "label": "EXPEDIENTES",
-   "norm_label": "expedientes",
+   "label": "EXPEDIENTES (paquetes, cambio:<slug>, salida:plan)",
+   "norm_label": "expedientes (paquetes, cambio:<slug>, salida:plan)",
    "community": 2,
    "community_name": "Sheet + Apps Script",
    "file_type": "doc",
@@ -167,8 +167,28 @@
   },
   {
    "id": "ideas",
-   "label": "IDEAS / ÁRBOL (641 ideas)",
-   "norm_label": "ideas / árbol (641 ideas)",
+   "label": "IDEAS / ÁRBOL",
+   "norm_label": "ideas / árbol",
+   "community": 2,
+   "community_name": "Sheet + Apps Script",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "consejo_h",
+   "label": "CONSEJO (votos y actas)",
+   "norm_label": "consejo (votos y actas)",
+   "community": 2,
+   "community_name": "Sheet + Apps Script",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "bitacora",
+   "label": "PRODUCCION + BITACORA",
+   "norm_label": "produccion + bitacora",
    "community": 2,
    "community_name": "Sheet + Apps Script",
    "file_type": "doc",
@@ -186,9 +206,29 @@
    "source_location": "sala-actual"
   },
   {
+   "id": "semillero",
+   "label": "Semillero (ideas nuevas: sólo láminas)",
+   "norm_label": "semillero (ideas nuevas: sólo láminas)",
+   "community": 3,
+   "community_name": "Nube (GitHub Actions)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
    "id": "arranque",
-   "label": "Semillero y arranque (ideas, guion, lámina 1)",
-   "norm_label": "semillero y arranque (ideas, guion, lámina 1)",
+   "label": "Arranque (guion + lámina 1)",
+   "norm_label": "arranque (guion + lámina 1)",
+   "community": 3,
+   "community_name": "Nube (GitHub Actions)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "escalera",
+   "label": "Escalera (sube lo aprobado al siguiente formato)",
+   "norm_label": "escalera (sube lo aprobado al siguiente formato)",
    "community": 3,
    "community_name": "Nube (GitHub Actions)",
    "file_type": "doc",
@@ -197,8 +237,8 @@
   },
   {
    "id": "mesa",
-   "label": "Montador de la mesa",
-   "norm_label": "montador de la mesa",
+   "label": "Montador de la mesa (hace y rehace láminas)",
+   "norm_label": "montador de la mesa (hace y rehace láminas)",
    "community": 3,
    "community_name": "Nube (GitHub Actions)",
    "file_type": "doc",
@@ -206,9 +246,49 @@
    "source_location": "sala-actual"
   },
   {
-   "id": "relevo",
-   "label": "Relevo (cosecha el día)",
-   "norm_label": "relevo (cosecha el día)",
+   "id": "recibos",
+   "label": "Recibos de imagen (caducan a las 6 h)",
+   "norm_label": "recibos de imagen (caducan a las 6 h)",
+   "community": 3,
+   "community_name": "Nube (GitHub Actions)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "publicar",
+   "label": "Publicar la Sala (verificar → Pages, reintenta 1 vez)",
+   "norm_label": "publicar la sala (verificar → pages, reintenta 1 vez)",
+   "community": 3,
+   "community_name": "Nube (GitHub Actions)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "consejo_wf",
+   "label": "sala-consejo.yml: expediente · aplicar · paquete",
+   "norm_label": "sala-consejo.yml: expediente · aplicar · paquete",
+   "community": 3,
+   "community_name": "Nube (GitHub Actions)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "salida",
+   "label": "Estación de salida (arma el paquete)",
+   "norm_label": "estación de salida (arma el paquete)",
+   "community": 3,
+   "community_name": "Nube (GitHub Actions)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "espejo",
+   "label": "Copia a Drive de láminas que sólo viven en Pages",
+   "norm_label": "copia a drive de láminas que sólo viven en pages",
    "community": 3,
    "community_name": "Nube (GitHub Actions)",
    "file_type": "doc",
@@ -217,8 +297,8 @@
   },
   {
    "id": "productor",
-   "label": "Productor (abre compuertas, encola)",
-   "norm_label": "productor (abre compuertas, encola)",
+   "label": "Productor (abre compuertas, encola video)",
+   "norm_label": "productor (abre compuertas, encola video)",
    "community": 3,
    "community_name": "Nube (GitHub Actions)",
    "file_type": "doc",
@@ -227,8 +307,28 @@
   },
   {
    "id": "ejecutor",
-   "label": "Ejecutor (escena, voz, corte)",
-   "norm_label": "ejecutor (escena, voz, corte)",
+   "label": "Ejecutor (voz, escena, corte)",
+   "norm_label": "ejecutor (voz, escena, corte)",
+   "community": 3,
+   "community_name": "Nube (GitHub Actions)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "entrega",
+   "label": "Entregar cortes a la mesa",
+   "norm_label": "entregar cortes a la mesa",
+   "community": 3,
+   "community_name": "Nube (GitHub Actions)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "relevo",
+   "label": "Relevo (respaldo del día)",
+   "norm_label": "relevo (respaldo del día)",
    "community": 3,
    "community_name": "Nube (GitHub Actions)",
    "file_type": "doc",
@@ -256,70 +356,80 @@
    "source_location": "sala-actual"
   },
   {
-   "id": "verificar",
-   "label": "Verificar + publicar Pages",
-   "norm_label": "verificar + publicar pages",
-   "community": 3,
-   "community_name": "Nube (GitHub Actions)",
-   "file_type": "doc",
-   "source_file": "docs/grafos/construir.py",
-   "source_location": "sala-actual"
-  },
-  {
-   "id": "consejo_wf",
-   "label": "Workflow del Roast Room",
-   "norm_label": "workflow del roast room",
-   "community": 3,
-   "community_name": "Nube (GitHub Actions)",
-   "file_type": "doc",
-   "source_file": "docs/grafos/construir.py",
-   "source_location": "sala-actual"
-  },
-  {
-   "id": "salida",
-   "label": "Estación de salida (arma el paquete, 9-nov)",
-   "norm_label": "estación de salida (arma el paquete, 9-nov)",
-   "community": 3,
-   "community_name": "Nube (GitHub Actions)",
-   "file_type": "doc",
-   "source_file": "docs/grafos/construir.py",
-   "source_location": "sala-actual"
-  },
-  {
    "id": "cron",
-   "label": "Horarios de GitHub (46 workflows)",
-   "norm_label": "horarios de github (46 workflows)",
+   "label": "Horarios de GitHub (llegan tarde)",
+   "norm_label": "horarios de github (llegan tarde)",
    "community": 3,
    "community_name": "Nube (GitHub Actions)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "regla_wf",
+   "label": "sala-regla.yml (cambia una regla)",
+   "norm_label": "sala-regla.yml (cambia una regla)",
+   "community": 3,
+   "community_name": "Nube (GitHub Actions)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "candado_grupo",
+   "label": "Candado «sala-mesa»: una corriendo y UNA en espera",
+   "norm_label": "candado «sala-mesa»: una corriendo y una en espera",
+   "community": 3,
+   "community_name": "Nube (GitHub Actions)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "consejo_t",
+   "label": "Consejo de la Sala · 7 sesiones al día (el reloj puntual)",
+   "norm_label": "consejo de la sala · 7 sesiones al día (el reloj puntual)",
+   "community": 4,
+   "community_name": "Tareas programadas de Claude",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "jueces",
+   "label": "6 jueces + autor + relator (agentes separados)",
+   "norm_label": "6 jueces + autor + relator (agentes separados)",
+   "community": 4,
+   "community_name": "Tareas programadas de Claude",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "redactor",
+   "label": "Redactor y 2 críticos (texto de la pieza)",
+   "norm_label": "redactor y 2 críticos (texto de la pieza)",
+   "community": 4,
+   "community_name": "Tareas programadas de Claude",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "vigia",
+   "label": "Vigía de la Sala · 10:43 y 18:43",
+   "norm_label": "vigía de la sala · 10:43 y 18:43",
+   "community": 4,
+   "community_name": "Tareas programadas de Claude",
    "file_type": "doc",
    "source_file": "docs/grafos/construir.py",
    "source_location": "sala-actual"
   },
   {
    "id": "gemini",
-   "label": "Gemini (texto, voz)",
-   "norm_label": "gemini (texto, voz)",
-   "community": 4,
-   "community_name": "Motores externos",
-   "file_type": "doc",
-   "source_file": "docs/grafos/construir.py",
-   "source_location": "sala-actual"
-  },
-  {
-   "id": "wan",
-   "label": "Wan en HuggingFace (escena gratis ≤5 s)",
-   "norm_label": "wan en huggingface (escena gratis ≤5 s)",
-   "community": 4,
-   "community_name": "Motores externos",
-   "file_type": "doc",
-   "source_file": "docs/grafos/construir.py",
-   "source_location": "sala-actual"
-  },
-  {
-   "id": "kokoro",
-   "label": "Kokoro (voz local)",
-   "norm_label": "kokoro (voz local)",
-   "community": 4,
+   "label": "Gemini (guion, traductor de notas, voz)",
+   "norm_label": "gemini (guion, traductor de notas, voz)",
+   "community": 5,
    "community_name": "Motores externos",
    "file_type": "doc",
    "source_file": "docs/grafos/construir.py",
@@ -327,9 +437,19 @@
   },
   {
    "id": "imagen",
-   "label": "Motores de imagen",
-   "norm_label": "motores de imagen",
-   "community": 4,
+   "label": "Motores de imagen (gratis primero)",
+   "norm_label": "motores de imagen (gratis primero)",
+   "community": 5,
+   "community_name": "Motores externos",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "wan",
+   "label": "Wan en HuggingFace / animación por código (escena)",
+   "norm_label": "wan en huggingface / animación por código (escena)",
+   "community": 5,
    "community_name": "Motores externos",
    "file_type": "doc",
    "source_file": "docs/grafos/construir.py",
@@ -339,17 +459,17 @@
    "id": "ffmpeg",
    "label": "ffmpeg (corte)",
    "norm_label": "ffmpeg (corte)",
-   "community": 4,
+   "community": 5,
    "community_name": "Motores externos",
    "file_type": "doc",
    "source_file": "docs/grafos/construir.py",
    "source_location": "sala-actual"
   },
   {
-   "id": "drive",
-   "label": "Drive · unidad compartida (_producidos)",
-   "norm_label": "drive · unidad compartida (_producidos)",
-   "community": 5,
+   "id": "drive_exp",
+   "label": "Drive · _consejo (expediente, actas, salida/)",
+   "norm_label": "drive · _consejo (expediente, actas, salida/)",
+   "community": 6,
    "community_name": "Drive",
    "file_type": "doc",
    "source_file": "docs/grafos/construir.py",
@@ -357,9 +477,19 @@
   },
   {
    "id": "listas",
-   "label": "YOD Editorial/_LISTAS PARA PUBLICAR",
-   "norm_label": "yod editorial/_listas para publicar",
-   "community": 5,
+   "label": "Drive · _LISTAS PARA PUBLICAR",
+   "norm_label": "drive · _listas para publicar",
+   "community": 6,
+   "community_name": "Drive",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "drive_prod",
+   "label": "Drive · producidos (voces, escenas, cortes)",
+   "norm_label": "drive · producidos (voces, escenas, cortes)",
+   "community": 6,
    "community_name": "Drive",
    "file_type": "doc",
    "source_file": "docs/grafos/construir.py",
@@ -367,9 +497,89 @@
   },
   {
    "id": "d_rol",
-   "label": "¿Qué rol tiene la llave? (editor decide, agente no)",
-   "norm_label": "¿qué rol tiene la llave? (editor decide, agente no)",
-   "community": 6,
+   "label": "¿Qué rol tiene la llave? Editor decide; agente no",
+   "norm_label": "¿qué rol tiene la llave? editor decide; agente no",
+   "community": 7,
+   "community_name": "Decisiones lógicas",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "d_monton",
+   "label": "¿El montón tiene menos de 8 listas? Sólo entonces hay ideas nuevas",
+   "norm_label": "¿el montón tiene menos de 8 listas? sólo entonces hay ideas nuevas",
+   "community": 7,
+   "community_name": "Decisiones lógicas",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "d_peldano",
+   "label": "¿La pieza ya tiene paquete? Lámina → carrusel → reel",
+   "norm_label": "¿la pieza ya tiene paquete? lámina → carrusel → reel",
+   "community": 7,
+   "community_name": "Decisiones lógicas",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "d_video",
+   "label": "¿nube_ejecuta_etapas trae escena y corte? (video encendido)",
+   "norm_label": "¿nube_ejecuta_etapas trae escena y corte? (video encendido)",
+   "community": 7,
+   "community_name": "Decisiones lógicas",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "d_sitio",
+   "label": "¿El sitio público trae el código actual? Si no, no se monta",
+   "norm_label": "¿el sitio público trae el código actual? si no, no se monta",
+   "community": 7,
+   "community_name": "Decisiones lógicas",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "d_editor",
+   "label": "¿Un editor ya decidió la carta? Entonces el consejo no la juzga",
+   "norm_label": "¿un editor ya decidió la carta? entonces el consejo no la juzga",
+   "community": 7,
+   "community_name": "Decisiones lógicas",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "d_voto",
+   "label": "¿Defecto nombrado o gusto? Sólo el defecto regresa la lámina",
+   "norm_label": "¿defecto nombrado o gusto? sólo el defecto regresa la lámina",
+   "community": 7,
+   "community_name": "Decisiones lógicas",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "d_mayoria",
+   "label": "¿4 de 6 a favor y sin veto de candado?",
+   "norm_label": "¿4 de 6 a favor y sin veto de candado?",
+   "community": 7,
+   "community_name": "Decisiones lógicas",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "d_vueltas",
+   "label": "¿Ya lleva 2 vueltas? La deciden los editores",
+   "norm_label": "¿ya lleva 2 vueltas? la deciden los editores",
+   "community": 7,
    "community_name": "Decisiones lógicas",
    "file_type": "doc",
    "source_file": "docs/grafos/construir.py",
@@ -379,98 +589,168 @@
    "id": "d_no",
    "label": "¿Algún editor dijo «no»? El «no» manda",
    "norm_label": "¿algún editor dijo «no»? el «no» manda",
-   "community": 6,
-   "community_name": "Decisiones lógicas",
-   "file_type": "doc",
-   "source_file": "docs/grafos/construir.py",
-   "source_location": "sala-actual"
-  },
-  {
-   "id": "d_eje",
-   "label": "¿Es un eje? Se cierra con un solo sí",
-   "norm_label": "¿es un eje? se cierra con un solo sí",
-   "community": 6,
-   "community_name": "Decisiones lógicas",
-   "file_type": "doc",
-   "source_file": "docs/grafos/construir.py",
-   "source_location": "sala-actual"
-  },
-  {
-   "id": "d_peticion",
-   "label": "¿La pieza tiene petición abierta? Nada avanza",
-   "norm_label": "¿la pieza tiene petición abierta? nada avanza",
-   "community": 6,
-   "community_name": "Decisiones lógicas",
-   "file_type": "doc",
-   "source_file": "docs/grafos/construir.py",
-   "source_location": "sala-actual"
-  },
-  {
-   "id": "d_etapas",
-   "label": "¿nube_ejecuta_etapas incluye la etapa?",
-   "norm_label": "¿nube_ejecuta_etapas incluye la etapa?",
-   "community": 6,
-   "community_name": "Decisiones lógicas",
-   "file_type": "doc",
-   "source_file": "docs/grafos/construir.py",
-   "source_location": "sala-actual"
-  },
-  {
-   "id": "d_tope",
-   "label": "¿Queda tope diario del motor?",
-   "norm_label": "¿queda tope diario del motor?",
-   "community": 6,
-   "community_name": "Decisiones lógicas",
-   "file_type": "doc",
-   "source_file": "docs/grafos/construir.py",
-   "source_location": "sala-actual"
-  },
-  {
-   "id": "d_veto",
-   "label": "¿Trae ubicación vetada? Se rechaza entera",
-   "norm_label": "¿trae ubicación vetada? se rechaza entera",
-   "community": 6,
-   "community_name": "Decisiones lógicas",
-   "file_type": "doc",
-   "source_file": "docs/grafos/construir.py",
-   "source_location": "sala-actual"
-  },
-  {
-   "id": "d_rehecha",
-   "label": "¿Es rehecha? id nuevo + origen",
-   "norm_label": "¿es rehecha? id nuevo + origen",
-   "community": 6,
-   "community_name": "Decisiones lógicas",
-   "file_type": "doc",
-   "source_file": "docs/grafos/construir.py",
-   "source_location": "sala-actual"
-  },
-  {
-   "id": "a_video",
-   "label": "Video gratuito rechazado (zoom, voz fea)",
-   "norm_label": "video gratuito rechazado (zoom, voz fea)",
    "community": 7,
-   "community_name": "Atorones medidos",
+   "community_name": "Decisiones lógicas",
    "file_type": "doc",
    "source_file": "docs/grafos/construir.py",
    "source_location": "sala-actual"
   },
   {
-   "id": "a_reloj",
-   "label": "Los horarios llegan ~4 veces al día",
-   "norm_label": "los horarios llegan ~4 veces al día",
+   "id": "d_cambio",
+   "label": "¿Pidieron cambio a una pieza lista? Se queda en el montón «en espera»",
+   "norm_label": "¿pidieron cambio a una pieza lista? se queda en el montón «en espera»",
    "community": 7,
-   "community_name": "Atorones medidos",
+   "community_name": "Decisiones lógicas",
    "file_type": "doc",
    "source_file": "docs/grafos/construir.py",
    "source_location": "sala-actual"
   },
   {
-   "id": "a_laminas",
-   "label": "44 % de láminas rechazadas",
-   "norm_label": "44 % de láminas rechazadas",
+   "id": "d_completa",
+   "label": "¿Todas las láminas aprobadas? Pasa a salida",
+   "norm_label": "¿todas las láminas aprobadas? pasa a salida",
    "community": 7,
-   "community_name": "Atorones medidos",
+   "community_name": "Decisiones lógicas",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "d_fuente",
+   "label": "¿La carta fuente del corte sigue en la mesa? Si no, se salta",
+   "norm_label": "¿la carta fuente del corte sigue en la mesa? si no, se salta",
+   "community": 7,
+   "community_name": "Decisiones lógicas",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_choque",
+   "label": "FALLA · mesa y arranque lanzados aparte: el segundo cancela al primero (arreglado 28-nov, por estrenar)",
+   "norm_label": "falla · mesa y arranque lanzados aparte: el segundo cancela al primero (arreglado 28-nov, por estrenar)",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_veto",
+   "label": "FALLA · una cita con ubicación vetada frenaba TODOS los reels (arreglado 28-nov, por estrenar)",
+   "norm_label": "falla · una cita con ubicación vetada frenaba todos los reels (arreglado 28-nov, por estrenar)",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_pages_jurado",
+   "label": "FALLA · el jurado no alcanza Pages: de 3 piezas salía 1 (copia a Drive, por estrenar)",
+   "norm_label": "falla · el jurado no alcanza pages: de 3 piezas salía 1 (copia a drive, por estrenar)",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_publicar",
+   "label": "FALLA · Pages falla tras un merge y la mesa no monta (reintento puesto)",
+   "norm_label": "falla · pages falla tras un merge y la mesa no monta (reintento puesto)",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_cortes",
+   "label": "FALLA · cortes viejos tumbaban la entrega (arreglado y comprobado)",
+   "norm_label": "falla · cortes viejos tumbaban la entrega (arreglado y comprobado)",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_recibo",
+   "label": "FALLA · recibo de imagen sin caducidad paró la mesa 14 días (arreglado y comprobado)",
+   "norm_label": "falla · recibo de imagen sin caducidad paró la mesa 14 días (arreglado y comprobado)",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_saldo",
+   "label": "RIESGO · saldo de Gemini agotado: sin traductor ni guion",
+   "norm_label": "riesgo · saldo de gemini agotado: sin traductor ni guion",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_cupo",
+   "label": "RIESGO · cupo gratuito de imágenes: la escalera y el video piden muchas más",
+   "norm_label": "riesgo · cupo gratuito de imágenes: la escalera y el video piden muchas más",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_reloj",
+   "label": "RIESGO · los horarios de GitHub llegan ~4 veces al día",
+   "norm_label": "riesgo · los horarios de github llegan ~4 veces al día",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_vigia",
+   "label": "RIESGO · el Vigía sólo mira la mesa, no el consejo ni el video",
+   "norm_label": "riesgo · el vigía sólo mira la mesa, no el consejo ni el video",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_ajustes",
+   "label": "PENDIENTE · escalera y video no tienen botón en Ajustes",
+   "norm_label": "pendiente · escalera y video no tienen botón en ajustes",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_reel",
+   "label": "PENDIENTE · el reel rehace imágenes en vez de animar las del carrusel aprobado",
+   "norm_label": "pendiente · el reel rehace imágenes en vez de animar las del carrusel aprobado",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
+   "file_type": "doc",
+   "source_file": "docs/grafos/construir.py",
+   "source_location": "sala-actual"
+  },
+  {
+   "id": "f_espejo_gas",
+   "label": "RIESGO · el Apps Script vivo va delante de su copia en el repositorio",
+   "norm_label": "riesgo · el apps script vivo va delante de su copia en el repositorio",
+   "community": 8,
+   "community_name": "Puntos donde puede fallar (medidos el 28-nov)",
    "file_type": "doc",
    "source_file": "docs/grafos/construir.py",
    "source_location": "sala-actual"
@@ -489,7 +769,7 @@
   {
    "source": "alejandro",
    "target": "sala",
-   "relation": "revisa y decide",
+   "relation": "entra",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,
@@ -498,7 +778,7 @@
   {
    "source": "sayri",
    "target": "sala",
-   "relation": "revisa y decide",
+   "relation": "entra",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,
@@ -515,6 +795,33 @@
   },
   {
    "source": "sala",
+   "target": "te_toca",
+   "relation": "puerta Hoy",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "sala",
+   "target": "ajustes_ui",
+   "relation": "puerta Ajustes",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "pages",
+   "target": "sala",
+   "relation": "sirve la pantalla",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "te_toca",
    "target": "borrador",
    "relation": "guarda en el clic",
    "confidence": "EXTRACTED",
@@ -570,7 +877,7 @@
   {
    "source": "d_rol",
    "target": "sala",
-   "relation": "agente o lector: «tu rol solo lee»",
+   "relation": "agente o lector: sólo lee",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,
@@ -580,6 +887,537 @@
    "source": "gas",
    "target": "propuestas",
    "relation": "lee/escribe",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "gas",
+   "target": "correo",
+   "relation": "disparo diario",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "ajustes_ui",
+   "target": "gas",
+   "relation": "accion regla (lista cerrada)",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "gas",
+   "target": "reglas",
+   "relation": "escribe",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "regla_wf",
+   "target": "reglas",
+   "relation": "escribe",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "ajustes_ui",
+   "target": "f_ajustes",
+   "relation": "le faltan",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "gas",
+   "target": "f_espejo_gas",
+   "relation": "padece",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "reglas",
+   "target": "d_monton",
+   "relation": "semillero_minimo_monton",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "expedientes",
+   "target": "d_monton",
+   "relation": "cuenta lo listo",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_monton",
+   "target": "semillero",
+   "relation": "sí: propone",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "semillero",
+   "target": "gemini",
+   "relation": "pide ideas",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "semillero",
+   "target": "ideas",
+   "relation": "anota propuestas (Lámina)",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "alejandro",
+   "target": "ideas",
+   "relation": "elige la idea",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "ideas",
+   "target": "arranque",
+   "relation": "ideas elegidas",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "expedientes",
+   "target": "d_peldano",
+   "relation": "paquetes",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_peldano",
+   "target": "escalera",
+   "relation": "sí: sube",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "escalera",
+   "target": "ideas",
+   "relation": "anota <slug>-carrusel / -reel como elegida",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_video",
+   "target": "escalera",
+   "relation": "sí: permite carrusel → reel",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "reglas",
+   "target": "d_video",
+   "relation": "nube_ejecuta_etapas",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "escalera",
+   "target": "f_veto",
+   "relation": "se atoró aquí",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "escalera",
+   "target": "f_cupo",
+   "relation": "multiplica",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "escalera",
+   "target": "f_reel",
+   "relation": "limitación",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "arranque",
+   "target": "gemini",
+   "relation": "pide guion",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "arranque",
+   "target": "imagen",
+   "relation": "lámina 1, dos tomas",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "arranque",
+   "target": "d_sitio",
+   "relation": "antes de montar",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "mesa",
+   "target": "imagen",
+   "relation": "hace las demás y rehace los «no»",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "mesa",
+   "target": "gemini",
+   "relation": "traduce la nota a instrucción",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "mesa",
+   "target": "recibos",
+   "relation": "marca cada envío",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "recibos",
+   "target": "f_recibo",
+   "relation": "se atoró aquí",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "mesa",
+   "target": "d_sitio",
+   "relation": "antes de montar",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "publicar",
+   "target": "pages",
+   "relation": "despliega",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "pages",
+   "target": "d_sitio",
+   "relation": "recibo público",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_sitio",
+   "target": "propuestas",
+   "relation": "sí: monta cartas",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "publicar",
+   "target": "f_publicar",
+   "relation": "falla a veces",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "f_publicar",
+   "target": "d_sitio",
+   "relation": "deja el sitio atrás",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "gemini",
+   "target": "f_saldo",
+   "relation": "depende de",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "imagen",
+   "target": "f_cupo",
+   "relation": "depende de",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "arranque",
+   "target": "candado_grupo",
+   "relation": "comparte",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "mesa",
+   "target": "candado_grupo",
+   "relation": "comparte",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "candado_grupo",
+   "target": "f_choque",
+   "relation": "provoca",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "consejo_t",
+   "target": "consejo_wf",
+   "relation": "pide expediente",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "consejo_wf",
+   "target": "propuestas",
+   "relation": "lee cartas abiertas",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "consejo_wf",
+   "target": "d_editor",
+   "relation": "filtra",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "decisiones",
+   "target": "d_editor",
+   "relation": "marcas de los editores",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_editor",
+   "target": "d_vueltas",
+   "relation": "no: sigue",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_vueltas",
+   "target": "te_toca",
+   "relation": "sí: sube a los editores",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_vueltas",
+   "target": "drive_exp",
+   "relation": "no: entra al expediente",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "candados",
+   "target": "consejo_wf",
+   "relation": "candados",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "expedientes",
+   "target": "consejo_wf",
+   "relation": "criterio de los editores (órdenes de cambio)",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "drive_exp",
+   "target": "consejo_t",
+   "relation": "lee el expediente",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "consejo_t",
+   "target": "jueces",
+   "relation": "lanza 3 rondas",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "jueces",
+   "target": "d_voto",
+   "relation": "cada voto",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_voto",
+   "target": "d_mayoria",
+   "relation": "cuenta",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "consejo_t",
+   "target": "consejo_wf",
+   "relation": "manda votos (aplicar)",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_mayoria",
+   "target": "decisiones",
+   "relation": "firma sí o no",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "consejo_wf",
+   "target": "consejo_h",
+   "relation": "registra",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "jueces",
+   "target": "drive_exp",
+   "relation": "acta por carta",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "consejo_wf",
+   "target": "mesa",
+   "relation": "tras aplicar: lanza mesa y arranque",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "consejo_wf",
+   "target": "f_choque",
+   "relation": "se rompía aquí",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "propuestas",
+   "target": "te_toca",
+   "relation": "cartas",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,
@@ -597,7 +1435,7 @@
   {
    "source": "d_no",
    "target": "mesa",
-   "relation": "sí: la lámina se rehace",
+   "relation": "sí: se rehace con la nota",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,
@@ -605,7 +1443,7 @@
   },
   {
    "source": "d_no",
-   "target": "d_eje",
+   "target": "d_completa",
    "relation": "no: sigue",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
@@ -613,18 +1451,252 @@
    "source_file": "docs/grafos/construir.py"
   },
   {
-   "source": "d_eje",
-   "target": "productor",
-   "relation": "cerrado: puede avanzar",
+   "source": "te_toca",
+   "target": "d_cambio",
+   "relation": "pedir cambio",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,
    "source_file": "docs/grafos/construir.py"
   },
   {
-   "source": "gas",
-   "target": "correo",
-   "relation": "disparo diario",
+   "source": "d_cambio",
+   "target": "expedientes",
+   "relation": "orden cambio:<slug>",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "expedientes",
+   "target": "mesa",
+   "relation": "órdenes de cambio",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_completa",
+   "target": "salida",
+   "relation": "sí",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "salida",
+   "target": "espejo",
+   "relation": "láminas en Pages",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "espejo",
+   "target": "drive_exp",
+   "relation": "copia",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "espejo",
+   "target": "f_pages_jurado",
+   "relation": "tapa",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "consejo_t",
+   "target": "redactor",
+   "relation": "escribe el texto",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "redactor",
+   "target": "consejo_wf",
+   "relation": "manda textos (paquete)",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "consejo_wf",
+   "target": "salida",
+   "relation": "valida el texto",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "salida",
+   "target": "listas",
+   "relation": "imágenes en orden + texto",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "salida",
+   "target": "expedientes",
+   "relation": "anota el paquete",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "expedientes",
+   "target": "te_toca",
+   "relation": "el montón",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "te_toca",
+   "target": "alejandro",
+   "relation": "publica él y marca «Ya la publiqué»",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_completa",
+   "target": "productor",
+   "relation": "reel con láminas aprobadas",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "productor",
+   "target": "cola",
+   "relation": "encola voz, escena y corte",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "cola",
+   "target": "ejecutor",
+   "relation": "trabajos",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_video",
+   "target": "ejecutor",
+   "relation": "sí: ejecuta",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "ejecutor",
+   "target": "gemini",
+   "relation": "voz",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "ejecutor",
+   "target": "wan",
+   "relation": "escena",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "ejecutor",
+   "target": "ffmpeg",
+   "relation": "corte",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "ejecutor",
+   "target": "drive_prod",
+   "relation": "guarda",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "ejecutor",
+   "target": "entrega",
+   "relation": "al terminar",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "entrega",
+   "target": "d_fuente",
+   "relation": "por cada corte",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_fuente",
+   "target": "propuestas",
+   "relation": "sí: monta el corte para revisar",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "d_fuente",
+   "target": "f_cortes",
+   "relation": "no: antes tumbaba todo",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "ejecutor",
+   "target": "bitacora",
+   "relation": "reporta",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "cron",
+   "target": "mesa",
+   "relation": "lanza",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,
@@ -641,7 +1713,16 @@
   },
   {
    "source": "cron",
-   "target": "mesa",
+   "target": "productor",
+   "relation": "lanza",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "cron",
+   "target": "ejecutor",
    "relation": "lanza",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
@@ -677,107 +1758,8 @@
   },
   {
    "source": "cron",
-   "target": "consejo_wf",
-   "relation": "lanza",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "cron",
-   "target": "a_reloj",
+   "target": "f_reloj",
    "relation": "padece",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "ideas",
-   "target": "arranque",
-   "relation": "ideas elegidas",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "arranque",
-   "target": "gemini",
-   "relation": "pide guion",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "arranque",
-   "target": "imagen",
-   "relation": "pide lámina 1",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "arranque",
-   "target": "d_veto",
-   "relation": "pasa por",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "d_veto",
-   "target": "propuestas",
-   "relation": "limpia: entra a la mesa",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "mesa",
-   "target": "propuestas",
-   "relation": "monta cartas",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "mesa",
-   "target": "d_rehecha",
-   "relation": "si rehace",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "d_rehecha",
-   "target": "propuestas",
-   "relation": "sí: carta nueva que retira a la vieja",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "mesa",
-   "target": "imagen",
-   "relation": "rehace láminas con «no»",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "relevo",
-   "target": "decisiones",
-   "relation": "cosecha",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,
@@ -793,188 +1775,8 @@
    "source_file": "docs/grafos/construir.py"
   },
   {
-   "source": "relevo",
-   "target": "d_peticion",
-   "relation": "revisa primero",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "d_peticion",
-   "target": "productor",
-   "relation": "sin petición abierta: puede producir",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "productor",
-   "target": "decisiones",
-   "relation": "lee aprobadas",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "productor",
-   "target": "cola",
-   "relation": "encola",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "productor",
-   "target": "reglas",
-   "relation": "lee umbrales",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "cola",
-   "target": "ejecutor",
-   "relation": "trabajos",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "ejecutor",
-   "target": "d_etapas",
-   "relation": "pregunta",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "d_etapas",
-   "target": "d_tope",
-   "relation": "sí: revisa el motor",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "d_etapas",
-   "target": "cola",
-   "relation": "no (así está hoy): el trabajo espera",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "d_tope",
-   "target": "ejecutor",
-   "relation": "sí: usa ese motor · no: prueba el siguiente",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "motores_h",
-   "target": "d_tope",
-   "relation": "define",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "reglas",
-   "target": "d_etapas",
-   "relation": "define",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "ejecutor",
-   "target": "wan",
-   "relation": "escena",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "ejecutor",
-   "target": "kokoro",
-   "relation": "voz",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "ejecutor",
-   "target": "gemini",
-   "relation": "voz de respaldo",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "ejecutor",
-   "target": "ffmpeg",
-   "relation": "corte",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "ejecutor",
-   "target": "drive",
-   "relation": "guarda producto",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "ejecutor",
-   "target": "produccion",
-   "relation": "reporta",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "wan",
-   "target": "a_video",
-   "relation": "no alcanza el estándar",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "imagen",
-   "target": "a_laminas",
-   "relation": "imagen no cuadra con el texto",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
    "source": "sala",
-   "target": "produccion",
+   "target": "bitacora",
    "relation": "chinches y recados",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
@@ -982,7 +1784,7 @@
    "source_file": "docs/grafos/construir.py"
   },
   {
-   "source": "produccion",
+   "source": "bitacora",
    "target": "chinches",
    "relation": "cosecha",
    "confidence": "EXTRACTED",
@@ -991,44 +1793,8 @@
    "source_file": "docs/grafos/construir.py"
   },
   {
-   "source": "chinches",
-   "target": "verificar",
-   "relation": "abre issue",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "consejo_wf",
-   "target": "candados",
-   "relation": "juzga con",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "consejo",
-   "target": "consejo_wf",
-   "relation": "veredictos",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "consejo_wf",
-   "target": "decisiones",
-   "relation": "registra",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
    "source": "semaforo",
-   "target": "sala",
+   "target": "pages",
    "relation": "publica estado",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
@@ -1036,54 +1802,36 @@
    "source_file": "docs/grafos/construir.py"
   },
   {
-   "source": "verificar",
-   "target": "sala",
-   "relation": "publica",
+   "source": "vigia",
+   "target": "mesa",
+   "relation": "mira su última corrida buena",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,
    "source_file": "docs/grafos/construir.py"
   },
   {
-   "source": "expedientes",
-   "target": "sala",
-   "relation": "historia de piezas",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "consejo_wf",
-   "target": "salida",
-   "relation": "con todas las láminas aprobadas",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "salida",
-   "target": "listas",
-   "relation": "deja imágenes en orden y texto",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "salida",
-   "target": "expedientes",
-   "relation": "anota el paquete",
-   "confidence": "EXTRACTED",
-   "confidence_score": 1.0,
-   "weight": 1.0,
-   "source_file": "docs/grafos/construir.py"
-  },
-  {
-   "source": "listas",
+   "source": "vigia",
    "target": "alejandro",
-   "relation": "publica él («Ya la publiqué»)",
+   "relation": "aviso al teléfono si lleva 24 h parada",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "vigia",
+   "target": "f_vigia",
+   "relation": "punto ciego",
+   "confidence": "EXTRACTED",
+   "confidence_score": 1.0,
+   "weight": 1.0,
+   "source_file": "docs/grafos/construir.py"
+  },
+  {
+   "source": "consejo_t",
+   "target": "alejandro",
+   "relation": "aviso con el resumen de la sesión",
    "confidence": "EXTRACTED",
    "confidence_score": 1.0,
    "weight": 1.0,
