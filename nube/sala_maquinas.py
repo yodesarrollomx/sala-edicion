@@ -38,7 +38,7 @@ QUE_HACE = {
     # 9-nov-2026 · Sala corta: el productor y el ejecutor (video) salieron de esta puerta;
     # quedan sólo a mano. Lo que late aquí es la línea de carruseles y las chinches.
     'sala-cada-hora.yml': ('Sala · Cada hora',
-                           'Mesa, arranque de ideas elegidas y puente de chinches (cada hora) y este semáforo (cada 2 h). El video está en pausa: productor y ejecutor sólo corren a mano.',
+                           'Mesa, arranque de ideas elegidas y puente de chinches (cada hora) y este semáforo (cada 2 h). Productor (cada 20 min) y ejecutor de voz, escena y corte (cada 2 h): el video volvió el 28-nov-2026.',
                            'que una lámina rechazada no se rehaga, que una idea elegida no arranque y que las chinches no lleguen',
                            'cada hora'),
     'verificar.yml': ('Verificador',

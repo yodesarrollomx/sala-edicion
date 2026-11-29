@@ -224,9 +224,10 @@ def semillero(simular, reglas, cola):
 # ───────────────────────────── la escalera (28-nov-2026) ─────────────────────────────
 # Dirección: «todo sigue desde la misma semilla». Una idea ya no nace con su formato sorteado:
 # nace como LÁMINA; cuando esa lámina queda aprobada y empacada, la MISMA idea sube a CARRUSEL
-# (cinco láminas, como historieta). El tercer peldaño es el video, que sigue en pausa con el resto
-# del video: un carrusel aprobado no sube solo. REGLAS `escalera_activa` = 1 la enciende.
+# (cinco láminas, como historieta). El tercer peldaño es el video: con el video encendido (REGLAS
+# `nube_ejecuta_etapas` con escena y corte) el carrusel aprobado sube a reel. `escalera_activa` = 1 la enciende.
 SUBE = {'lámina': 'Carrusel', 'lamina': 'Carrusel'}
+SUBE_VIDEO = {'carrusel': 'Reel'}                     # tercer peldaño: sólo con el video encendido
 ESCALERA_POR_CORRIDA = 2                              # peldaños nuevos por corrida: no vaciar el cupo de imágenes
 
 
@@ -234,7 +235,7 @@ def escalera_activa(reglas):
     return str((reglas or {}).get('escalera_activa', '0')).strip().lower() in ('1', 'si', 'sí', 'true')
 
 
-def peldanos(tiras, expedientes, ideas, con_tira, hoy, tope=ESCALERA_POR_CORRIDA):
+def peldanos(tiras, expedientes, ideas, con_tira, hoy, tope=ESCALERA_POR_CORRIDA, video=False):
     """Las ideas que suben un peldaño: filas listas para IDEAS. No escribe ni llama a nadie.
 
     Sube la pieza cuyo formato tiene peldaño siguiente y que ya tiene paquete (todas sus láminas
@@ -247,7 +248,8 @@ def peldanos(tiras, expedientes, ideas, con_tira, hoy, tope=ESCALERA_POR_CORRIDA
     for t in tiras or []:
         if not isinstance(t, dict):
             continue
-        destino = SUBE.get(str(t.get('formato') or '').strip().lower())
+        fmt = str(t.get('formato') or '').strip().lower()
+        destino = SUBE.get(fmt) or (SUBE_VIDEO.get(fmt) if video else None)
         nombre = str(t.get('pieza') or '').strip()
         s = slug(t.get('pieza_slug') or nombre)
         if not destino or not nombre or s in vistos:
@@ -257,7 +259,8 @@ def peldanos(tiras, expedientes, ideas, con_tira, hoy, tope=ESCALERA_POR_CORRIDA
         if not (isinstance(exp, dict) and isinstance(exp.get('paquete'), dict)):
             continue
         sufijo = '-' + slug(destino)
-        nuevo = s[:40 - len(sufijo)].strip('-') + sufijo
+        base = s[:-len('-carrusel')] if s.endswith('-carrusel') else s     # misma semilla, no «-carrusel-reel»
+        nuevo = base[:40 - len(sufijo)].strip('-') + sufijo
         if nuevo in ids or nuevo in (con_tira or ()):
             continue
         dice = next((str(l.get('dice')) for l in (t.get('guion') or t.get('laminas') or [])
@@ -265,16 +268,17 @@ def peldanos(tiras, expedientes, ideas, con_tira, hoy, tope=ESCALERA_POR_CORRIDA
         madre = por_slug.get(s) or {}
         ids.add(nuevo)
         out.append({'premisa': madre.get('premisa') or '', 'id': nuevo,
-                    'titulo': '%s · %s' % (nombre[:76], destino.lower()),
-                    'bajada': ('La misma idea de la lámina ya aprobada, contada en cinco como historieta: «%s»' % dice)[:200],
+                    'titulo': '%s · %s' % (re.sub(r'\s*·\s*carrusel$', '', nombre)[:76], destino.lower()),
+                    'bajada': (('La misma historieta ya aprobada, ahora en seis escenas para video: «%s»' if destino == 'Reel' else
+                                'La misma idea de la lámina ya aprobada, contada en cinco como historieta: «%s»') % dice)[:200],
                     'formato': destino, 'estado': 'elegida', 'creada': hoy,
-                    'nota': 'sube por la escalera desde la lámina aprobada %s' % s})
+                    'nota': 'sube por la escalera desde %s' % s})
         if len(out) >= max(0, tope):
             break
     return out
 
 
-def subir_escalera(ideas, con_tira, hoy, simular):
+def subir_escalera(ideas, con_tira, hoy, simular, reglas=None):
     """Anota en IDEAS los peldaños que tocan y los devuelve para arrancarlos en esta misma corrida.
     Sin lectura confiable del montón no sube nada (INVIOLABLE 4)."""
     try:
@@ -284,7 +288,8 @@ def subir_escalera(ideas, con_tira, hoy, simular):
         sala.avisar('· escalera: no pude leer el montón (%s); nada sube a ciegas' % sala.redactar(str(e))[:120])
         return []
     tiras = [_leer(TIRAS / (tid + '.json'), {}) for tid in (_leer(TIRAS / 'index.json', []) or [])]
-    nuevas = peldanos(tiras, expedientes, ideas, con_tira, hoy)
+    from sala_salida import video_en_pausa
+    nuevas = peldanos(tiras, expedientes, ideas, con_tira, hoy, video=not video_en_pausa(reglas or {}))
     for n in nuevas:
         sala.avisar('· escalera: «%s» sube a %s' % (n['titulo'], n['formato']))
     if nuevas and not simular:
@@ -303,7 +308,7 @@ def arranque(simular, reglas, cola, tope):
     n_tomas = int(float(str(reglas.get('mesa_tomas_por_lamina') or 2)))
     if escalera_activa(reglas):
         try:
-            ideas = list(ideas) + subir_escalera(ideas, con_tira, hoy, simular)
+            ideas = list(ideas) + subir_escalera(ideas, con_tira, hoy, simular, reglas)
         except sala.SalaError as e:
             sala.avisar('· escalera: el Sheet no guardó el peldaño (%s); se reintenta' % sala.redactar(str(e))[:120])
     pend = [i for i in ideas if re.search(r'elegida|produccion', str(i.get('estado') or ''))

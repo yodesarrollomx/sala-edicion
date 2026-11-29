@@ -162,8 +162,13 @@ Dirección: «todo sigue desde la misma semilla». Antes cada idea nacía con un
 2. **La lámina aprobada sube a carrusel.** Cuando una pieza de una lámina ya tiene su paquete, el
    arranque anota en IDEAS la misma idea como carrusel (`<slug>-carrusel`, estado `elegida`,
    nota «sube por la escalera…») y la arranca: guion de cinco y lámina 1. A lo más 2 por corrida.
-3. **El carrusel aprobado sube a video**: definido, pero no se ejecuta mientras el video siga en
-   pausa (`nube_ejecuta_etapas`). Reactivarlo lo pide Dirección.
+3. **El carrusel aprobado sube a video** (reel de seis escenas, `<slug>-reel`) cuando el video está
+   encendido: REGLAS `nube_ejecuta_etapas` con `escena` y `corte`.
+
+**Reactivación · 28-nov-2026 (Dirección: «reactiva todo»):** `nube_ejecuta_etapas` volvió a
+`voz,escena,corte,prospecto` y el productor y el ejecutor recuperaron su horario en
+`sala-cada-hora.yml`. `semillero_activo` ya estaba en 1 (lo frena sólo `semillero_minimo_monton`).
+Para volver a pausar el video: `nube_ejecuta_etapas` = `prospecto`.
 
 No sube dos veces (si el peldaño ya existe en IDEAS o ya tiene tira, se salta) y sin lectura del
 montón no sube nada. Apagarla: `escalera_activa` = 0 (lo ya subido se queda). Código:

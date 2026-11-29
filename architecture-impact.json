@@ -1,9 +1,11 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "Publicar la Sala: si el despliegue a Pages falla porque GitHub aún no lista el paquete recién subido, espera 60 s y reintenta una vez. Sin cambio de comportamiento cuando sale a la primera.",
+  "summary": "Dirección reactivó el video (28-nov-2026): productor y ejecutor recuperan su horario y la escalera gana su tercer peldaño (carrusel aprobado → reel) cuando nube_ejecuta_etapas trae escena y corte.",
   "components": [
     "SYS-SALA",
+    "SVC-SALA-PRODUCTOR",
+    "EXT-MOTORES-MEDIA",
     "EXT-ACTIONS"
   ],
   "tests": [

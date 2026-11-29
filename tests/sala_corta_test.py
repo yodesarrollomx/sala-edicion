@@ -191,5 +191,18 @@ class Escalera(unittest.TestCase):
         self.assertFalse(self.a.escalera_activa({}))
         self.assertTrue(self.a.escalera_activa({'escalera_activa': '1'}))
 
+
+class EscaleraVideo(unittest.TestCase):
+    def test_el_carrusel_sube_a_reel_solo_con_el_video_encendido(self):
+        import sala_arranque as a
+        tiras = [{'pieza': 'Mesa vacía · carrusel', 'pieza_slug': 'mesa-vacia-carrusel', 'formato': 'Carrusel',
+                  'guion': [{'dice': 'Tu terreno habla'}]}]
+        exp = {'Mesa vacía · carrusel': {'paquete': {}}}
+        self.assertEqual(a.peldanos(tiras, exp, [], set(), 'h'), [])
+        out = a.peldanos(tiras, exp, [], set(), 'h', video=True)
+        self.assertEqual([(o['id'], o['formato'], o['titulo']) for o in out],
+                         [('mesa-vacia-reel', 'Reel', 'Mesa vacía · reel')])
+        self.assertEqual(a.peldanos(tiras, exp, out, set(), 'h', video=True), [])
+
 if __name__ == '__main__':
     unittest.main()
