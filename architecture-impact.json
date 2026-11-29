@@ -1,11 +1,12 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-ROAST-ROOM-20261107",
-  "summary": "Escalera a video: el turno lo ocupa sólo lo que tiene trabajos abiertos; un carrusel con una ubicación vetada en su guion ya no sube (el corte lo rechazaba después de gastar voces) y lo que tuviera pendiente en la COLA se cierra. Prueba de tiempos robusta ante el ffmpeg de ubuntu-26.04. Grafo al día.",
+  "summary": "Escalera a video: el turno lo ocupa sólo lo que tiene trabajos abiertos; un carrusel con una ubicación vetada en su guion ya no sube (el corte lo rechazaba después de gastar voces) y lo que tuviera pendiente en la COLA se cierra. Prueba de tiempos robusta ante el ffmpeg de ubuntu-26.04. Grafo al día. La mesa y el arranque pueden correr hasta 120 min: con el cupo gratuito de imágenes agotado, el motor lento hacía que se cortaran a los 70 justo antes de montar.",
   "components": [
     "SYS-SALA",
     "SVC-SALA-PRODUCTOR",
-    "EXT-MOTORES-MEDIA"
+    "EXT-MOTORES-MEDIA",
+    "EXT-ACTIONS"
   ],
   "tests": [
     "node --test tests/ajustes-gas.test.cjs",

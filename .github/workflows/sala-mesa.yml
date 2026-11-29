@@ -46,7 +46,10 @@ jobs:
   mesa:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    # 29-nov-2026: con el cupo gratuito de Cloudflare agotado las imágenes salen del motor lento
+    # (47 min para 8 láminas) y, con 11 min de hidratar y 11 de guardar, la corrida se cortó a los 70
+    # justo antes de montar. Con 120 termina en una sola corrida.
+    timeout-minutes: 120
     env:
       MODO: ${{ inputs.modo || 'montar' }}
       PIEZA: ${{ inputs.pieza }}
