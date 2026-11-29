@@ -62,7 +62,7 @@ def duracion(segundos):
     return max(MIN_S, min(MAX_S, math.ceil(float(segundos))))
 
 
-def peticion(jpg, prompt, segundos, modelo, referencias=None):
+def peticion(jpg, prompt, segundos, modelo, referencias=None, tarea=True):
     """Cuatro formas de pedir un video:
 
     · sólo texto;
@@ -81,15 +81,17 @@ def peticion(jpg, prompt, segundos, modelo, referencias=None):
     if imagenes:
         cuerpo['input'] = [{'type': 'image', 'data': base64.b64encode(i).decode('ascii'), 'mime_type': 'image/jpeg'}
                            for i in imagenes] + [{'type': 'text', 'text': prompt}]
-        if not (jpg and referencias):
+        # La guía oficial (29-nov-2026): «task» impone restricciones estrictas; primero se intenta en
+        # lenguaje natural. `tarea=False` manda las imágenes y deja que el texto diga qué son.
+        if tarea and not (jpg and referencias):
             cuerpo['generation_config'] = {'video_config': {'task': 'image_to_video' if jpg else 'reference_to_video'}}
     return cuerpo
 
 
-def generar(prompt, segundos, modelo=MODELO, jpg=None, referencias=None):
+def generar(prompt, segundos, modelo=MODELO, jpg=None, referencias=None, tarea=True):
     """Los bytes del MP4 tal como lo entrega Omni, CON su audio."""
     resp = _terminar(llamar('POST', 'interactions',
-                            peticion(jpg, prompt, duracion(segundos), modelo, referencias)))
+                            peticion(jpg, prompt, duracion(segundos), modelo, referencias, tarea)))
     return extraer_video(resp, _bajar)
 
 
@@ -193,13 +195,39 @@ PARECIDO_MINIMO = 0.5           # lo que el oído escuchó contra la frase aprob
 ANCHO_CUADRO, ALTO_CUADRO = 720, 1280
 ANCHO, ALTO = 1080, 1920
 
-HABLADA = (
-    'Use this image as the first frame and continue the same scene in a single continuous shot. No scene cuts. '
-    'Keep the same people, faces, clothes, place, light and colors. '
-    'The sharp picture in the middle is the scene; the soft blurred areas above and below it are only a backdrop '
-    'and stay as they are. Any caption text printed on the picture stays exactly where it is, static and legible. '
-    'MOTION: the people move naturally and the camera drifts gently through the space. It is live footage, '
-    'never a zoom on a still photo. ')
+# Tres formas de darle la lámina a Omni (REGLAS `escalera_video_cuadro`). La primera toma real
+# (29-nov, «bandas») dijo bien la frase pero salió como imagen fija con voz en off: el modelo trató
+# la lámina con su letrero como un cartel. Por eso hay más de una, y se prueban antes de elegir.
+from sala_adaptativa import CUADROS_HABLADA as MODOS, CUADRO_HABLADA as MODO_DEFECTO, cuadro_hablado as modo_de  # noqa: E402
+
+ESTILO = ('Vertical 9:16. One single continuous unbroken shot with no cuts, like a long take: a real camera moving '
+          'through real space (handheld or steadicam), never a still photo with a zoom. Warm documentary realism, '
+          'natural light, shallow depth of field, 35 mm look. ')
+# La misma redacción de voz y sonido del piloto que Dirección aprobó el 9-nov (datos/universo).
+SONIDO = ('That person speaks natural, neutral Mexican Spanish with lips in sync, expressive where the line needs '
+          'it, in a calm, warm adult voice that never sounds like an advertisement. Only the voice of that one '
+          'person, plus soft, steady natural ambient sound at low volume that never cuts in and out. No music, no '
+          'narrator, no second voice, no extra sound effects. ')
+ENTRADA = {
+    'referencia': (
+        ESTILO +
+        'The attached image is ONLY a reference of who appears and where: recreate that same moment as real live '
+        'footage, full frame, with the same people, faces, ages, clothes, place and light. Ignore the caption text '
+        'and the small watermark printed on the reference image. '),
+    'primer_cuadro': (
+        'Use the attached image as the first frame and bring it to life as real live footage in a single continuous '
+        'shot. No scene cuts. Same people, faces, clothes, place, light and colors. The people breathe, blink, '
+        'gesture and move naturally and the camera drifts gently through the space; never a zoom on a still photo. '
+        'The caption text printed on the image stays in place and legible. '),
+    'bandas': (
+        'Use this image as the first frame and continue the same scene in a single continuous shot. No scene cuts. '
+        'Keep the same people, faces, clothes, place, light and colors. '
+        'The sharp picture in the middle is the scene; the soft blurred areas above and below it are only a backdrop '
+        'and stay as they are. Any caption text printed on the picture stays exactly where it is, static and legible. '
+        'MOTION: the people move naturally and the camera drifts gently through the space. It is live footage, '
+        'never a zoom on a still photo. '),
+}
+SIN_LETREROS = 'No on-screen text, no subtitles, no captions, no logos, no watermarks. '
 
 
 def segundos_de_frase(dice):
@@ -213,26 +241,32 @@ def segundos_de_frase(dice):
     return max(MIN_HABLADA_S, min(MAX_S, math.ceil(palabras / PALABRAS_POR_SEGUNDO + AIRE_S)))
 
 
-def prompt_hablado(lam, reglas=None):
+def prompt_hablado(lam, reglas=None, modo=None):
     """Lo que recibe Omni para UNA lámina hablada. El canon (docs/SALA-CANON.md): voz natural, un
     solo personaje hablando, ambiente bajo y parejo, la cámara se mueve por el espacio. La nota
     de Dirección (REGLAS `escalera_video_direccion`) es dato y viaja al final."""
+    modo = modo if modo in MODOS else modo_de(reglas)
     ve, dice = str(lam.get('ve') or '').strip(), str(lam.get('dice') or '').strip()
     nota = str((reglas or {}).get('escalera_video_direccion') or '').strip()
     partes = [
-        HABLADA,
-        ('SCENE: %s ' % ve) if ve else '',
-        'SPOKEN LINE, in Spanish, said once, clearly and completely, by the adult who is most visible in the '
-        'picture: «%s» ' % dice,
-        'That person speaks natural, neutral Mexican Spanish with lips in sync, expressive where the line needs it, '
-        'in a calm, warm adult voice that never sounds like an advertisement. '
+        ENTRADA[modo],
+        ('ACTION: %s The person who speaks looks at the others or at the camera while talking. ' % ve) if ve
+        else 'ACTION: the person who speaks looks at the camera while talking. ',
+        'SPOKEN LINE, in Spanish, said once, clearly and completely, by the adult who is most visible: «%s» ' % dice,
+        SONIDO,
         'If nobody is visible, one single off-screen voice says the line. ',
-        # La misma redacción de sonido del piloto que Dirección aprobó el 9-nov (datos/universo).
-        'Only that one voice, plus soft, steady natural ambient sound at low volume that never cuts in and out. '
-        'No music, no second voice, no extra sound effects.',
-        (' DIRECTOR NOTE: %s' % nota) if nota else '',
+        SIN_LETREROS if modo == 'referencia' else '',
+        ('DIRECTOR NOTE: %s' % nota) if nota else '',
     ]
-    return ''.join(partes)
+    return ''.join(partes).strip()
+
+
+def imagen_tal_cual(origen):
+    """La lámina como está, en JPEG (para darla de referencia o de primer cuadro sin bandas)."""
+    from PIL import Image
+    salida = io.BytesIO()
+    Image.open(origen).convert('RGB').save(salida, 'JPEG', quality=92)
+    return salida.getvalue()
 
 
 def cuadro_vertical(origen):
@@ -307,7 +341,8 @@ def oir(video, reglas=None):
     pedido = ('Mira y escucha el video completo. Responde SÓLO JSON con estas llaves: transcripcion (las '
               'palabras exactas que se oyen, en su idioma), habla_en_pantalla (bool: quien habla se ve en '
               'cuadro), labios_en_sincronia (bool: sus labios se mueven con la voz), voz_natural (1 a 5), '
-              'musica (bool), texto_legible (bool: el texto impreso se lee bien de principio a fin), '
+              'movimiento_real (bool: las personas se mueven de verdad; no es una imagen fija con voz encima), '
+              'musica (bool), texto_legible (bool: si hay texto impreso, se lee bien de principio a fin), '
               'observaciones (máx. 200 caracteres, en español, concretas).')
     cuerpo = {'contents': [{'parts': [{'inline_data': {'mime_type': 'video/mp4', 'data': datos}}, {'text': pedido}]}],
               'generationConfig': {'responseMimeType': 'application/json'}}
@@ -327,9 +362,12 @@ def oir(video, reglas=None):
     return None
 
 
-def producir_hablada(trabajo, reglas, cat, salida_dir):
-    """(ruta, datos). La lámina del carrusel es el primer cuadro; quien sale en ella dice la frase
-    aprobada con la voz del propio modelo. El audio se conserva: el corte sólo une las tomas."""
+def producir_hablada(trabajo, reglas, cat, salida_dir, modo=None):
+    """(ruta, datos). Quien sale en la lámina del carrusel dice la frase aprobada con la voz del
+    propio modelo. El audio se conserva: el corte sólo une las tomas. `modo` (o la REGLA
+    `escalera_video_cuadro`) dice cómo viaja la lámina: de referencia, de primer cuadro o de
+    primer cuadro con bandas."""
+    modo = modo if modo in MODOS else modo_de(reglas)
     familia = str(trabajo.get('pieza') or '')
     item = str(trabajo.get('item') or '')
     destino = pathlib.Path(salida_dir) / ('%s-L%s-hablada.mp4'
@@ -340,16 +378,24 @@ def producir_hablada(trabajo, reglas, cat, salida_dir):
         origen = pathlib.Path(tmp) / 'lamina.png'
         lam = traer_imagen(trabajo, cat, origen)
         segundos = segundos_de_frase(lam['dice'])
+        prompt = prompt_hablado(lam, reglas, modo)
+        if modo == 'bandas':
+            video = generar(prompt, segundos, modelo, cuadro_vertical(origen))
+        elif modo == 'primer_cuadro':
+            video = generar(prompt, segundos, modelo, imagen_tal_cual(origen), tarea=False)
+        else:
+            video = generar(prompt, segundos, modelo, referencias=[imagen_tal_cual(origen)], tarea=False)
         crudo = pathlib.Path(tmp) / 'crudo.mp4'
-        crudo.write_bytes(generar(prompt_hablado(lam, reglas), segundos, modelo, cuadro_vertical(origen)))
+        crudo.write_bytes(video)
         db = _con_voz(crudo, destino)
-    datos = {'segundos_pedidos': segundos, 'volumen_db': db,
+    datos = {'segundos_pedidos': segundos, 'volumen_db': db, 'cuadro': modo,
              'costo_usd_aprox': round(segundos * USD_POR_SEGUNDO, 2)}
     informe = oir(destino, reglas)
     if informe:
         dicho = str(informe.get('transcripcion') or '')
         datos['oido'] = {k: informe.get(k) for k in ('transcripcion', 'habla_en_pantalla', 'labios_en_sincronia',
-                                                     'voz_natural', 'musica', 'texto_legible', 'observaciones', 'modelo')}
+                                                     'movimiento_real', 'voz_natural', 'musica', 'texto_legible',
+                                                     'observaciones', 'modelo')}
         datos['oido']['parecido'] = parecido(dicho, lam['dice'])
         if datos['oido']['parecido'] < PARECIDO_MINIMO:
             raise MotorError('omni_flash no dijo la frase aprobada (se oyó: «%s»)' % sala.redactar(dicho)[:160],

@@ -125,6 +125,13 @@ class EscenaHabladaTests(unittest.TestCase):
         self.assertEqual(('video_hablado','integrada',True),(extra['formato'],extra['voz'],extra['generativa']))
         self.assertEqual(6,extra['segundos_pedidos']); self.assertIn('pago',extra['cuota'])
         omni.assert_called_once(); wan.assert_not_called(); codigo.assert_not_called()
+        self.assertEqual('bandas',omni.call_args[0][4],'un trabajo del 29-nov, sin forma anotada, se hace como se planeó')
+        con_forma=dict(self.t,evidencia=dict(self.t['evidencia'],cuadro='referencia'))
+        with patch('sala_puntajes.leer',return_value={'etapas':{}}), \
+             patch('motores.escena_omni.producir_hablada',return_value=('h.mp4',{})) as omni:
+            a.escena(con_forma,dict(self.r,escalera_video_cuadro='primer_cuadro'),self.rows,{},'/tmp',[])
+        self.assertEqual('referencia',omni.call_args[0][4],'manda la forma con la que se planeó el trabajo, no la regla de hoy')
+        self.assertEqual(('referencia','bandas','referencia'),(a.cuadro_hablado({}),a.cuadro_hablado({'escalera_video_cuadro':'BANDAS'}),a.cuadro_hablado({'escalera_video_cuadro':'x'})))
     def test_sin_permiso_o_con_el_tope_gastado_espera_sin_gastar(self):
         usados=[]
         gastado=[dict(etapa='escena',estado='hecho',evidencia={'usos_motores':{'2026-01-01':{'omni_flash':2}}})]
@@ -162,10 +169,21 @@ class EscenaHabladaTests(unittest.TestCase):
             with self.assertRaises(MotorError):o.segundos_de_frase(malo)
         self.assertEqual(1.0,o.parecido('cuantas versiones caben en una sobremesa','¿Cuántas versiones caben en una sobremesa?'))
         self.assertLess(o.parecido('hola mundo','¿Cuántas versiones caben en una sobremesa?'),o.PARECIDO_MINIMO)
-        texto=o.prompt_hablado({'ve':'Una familia en la mesa.','dice':'Hola a todos.'},{'escalera_video_direccion':'Voz de mujer.'})
-        for trozo in ('first frame','No scene cuts','«Hola a todos.»','lips in sync','Mexican Spanish','No music, no second voice','Una familia en la mesa.','DIRECTOR NOTE: Voz de mujer.'):
-            self.assertIn(trozo,texto)
-        self.assertNotIn('No dialogue',texto); self.assertNotIn('<FIRST_FRAME>',texto)
+        lam={'ve':'Una familia en la mesa.','dice':'Hola a todos.'}; nota={'escalera_video_direccion':'Voz de mujer.'}
+        propio={'referencia':('ONLY a reference','No on-screen text','never a still photo with a zoom'),
+                'primer_cuadro':('first frame','caption text printed on the image stays'),
+                'bandas':('first frame','blurred areas above and below')}
+        for modo in o.MODOS:
+            texto=o.prompt_hablado(lam,nota,modo)
+            for trozo in propio[modo]+('«Hola a todos.»','lips in sync','Mexican Spanish','No music','Una familia en la mesa.','DIRECTOR NOTE: Voz de mujer.'):
+                self.assertIn(trozo,texto,modo)
+            self.assertNotIn('No dialogue',texto); self.assertNotIn('<FIRST_FRAME>',texto)
+        self.assertNotIn('No on-screen text',o.prompt_hablado(lam,{},'primer_cuadro'),'ahí el letrero de la lámina se queda')
+        self.assertEqual(o.prompt_hablado(lam,{}),o.prompt_hablado(lam,{},o.MODO_DEFECTO))
+        self.assertEqual(('referencia','bandas','referencia'),(o.modo_de({}),o.modo_de({'escalera_video_cuadro':' Bandas '}),o.modo_de({'escalera_video_cuadro':'otra'})))
+        sin_tarea=o.peticion(None,'p',6,'m',[b'j'],tarea=False)
+        self.assertNotIn('generation_config',sin_tarea); self.assertEqual(['image','text'],[x['type'] for x in sin_tarea['input']])
+        self.assertEqual('reference_to_video',o.peticion(None,'p',6,'m',[b'j'])['generation_config']['video_config']['task'])
     def test_cuadro_vertical_lleva_la_lamina_entera(self):
         import io
         from PIL import Image
@@ -205,9 +223,77 @@ class EscenaHabladaTests(unittest.TestCase):
             self.assertEqual((4,1.0,True,0.28),(datos['segundos_pedidos'],datos['oido']['parecido'],datos['oido']['labios_en_sincronia'],datos['costo_usd_aprox']))
             with patch.object(o,'generar',return_value=con_voz), patch.object(o,'oir',return_value=None):
                 self.assertNotIn('oido',o.producir_hablada(self.t,{},{},tmp)[1],'sin oído la toma sigue su camino')
+            # cada forma manda la lámina de otra manera, y la REGLA escalera_video_cuadro elige
+            from PIL import Image
+            import io
+            for modo,reglas in (('referencia',{}),('primer_cuadro',{'escalera_video_cuadro':'primer_cuadro'}),('bandas',{'escalera_video_cuadro':'bandas'})):
+                with patch.object(o,'generar',return_value=con_voz) as gen, patch.object(o,'oir',return_value=None):
+                    datos=o.producir_hablada(self.t,reglas,{},tmp)[1]
+                self.assertEqual(modo,datos['cuadro'])
+                args,kw=gen.call_args
+                if modo=='referencia':
+                    self.assertEqual((3,False),(len(args),kw['tarea']),'sin primer cuadro: la lámina va de referencia y en lenguaje natural')
+                    self.assertEqual((72,90),Image.open(io.BytesIO(kw['referencias'][0])).size)
+                elif modo=='primer_cuadro':
+                    self.assertEqual(False,kw['tarea']); self.assertEqual((72,90),Image.open(io.BytesIO(args[3])).size,'la lámina tal cual')
+                else:
+                    self.assertNotIn('tarea',kw); self.assertEqual((720,1280),Image.open(io.BytesIO(args[3])).size)
+            with patch.object(o,'generar',return_value=con_voz) as gen, patch.object(o,'oir',return_value=None):
+                self.assertEqual('bandas',o.producir_hablada(self.t,{},{},tmp,'bandas')[1]['cuadro'],'el modo pedido manda sobre la regla')
             with patch.object(o,'generar',return_value=muda), patch.object(o,'oir') as oido:
                 with self.assertRaises(MotorError) as e:o.producir_hablada(self.t,{},{},tmp)
                 self.assertIn('muda',str(e.exception)); oido.assert_not_called()
             with patch.object(o,'generar',return_value=con_voz), patch.object(o,'oir',return_value={'transcripcion':'otra cosa distinta'}):
                 with self.assertRaises(MotorError) as e:o.producir_hablada(self.t,{},{},tmp)
                 self.assertIn('no dijo la frase',str(e.exception))
+
+
+class PruebaHabladaTests(unittest.TestCase):
+    """La prueba a mano: mismas funciones que producción, sin tocar la COLA, con el permiso de gasto."""
+    def setUp(self):
+        import prueba_hablada as p
+        self.p=p
+        self.fila={'id':'x:escena:1:abcdef12','pieza':'x','etapa':'escena','item':'1',
+                   'evidencia':json.dumps({'voz':'integrada','dice':'Hola a todos.','ve':'Una mesa.','src':'laminas/b.png'})}
+    def correr(self,args,reglas,producir=None):
+        def get(recurso,**kw):
+            return {'reglas':reglas} if recurso=='reglas' else {'cola':[self.fila,'rota']}
+        avisos=[]
+        with tempfile.TemporaryDirectory() as tmp, patch.object(self.p.sala,'get',side_effect=get), \
+             patch.object(self.p.sala,'avisar',side_effect=avisos.append), patch.object(self.p.sala,'enmascarar_en_actions'), \
+             patch.object(self.p.sala,'post') as post, patch.object(self.p.catalogo,'cargar',return_value={}), \
+             patch.object(self.p.escena_omni,'producir_hablada',side_effect=producir) as prod:
+            self.tmp=Path(tmp)
+            codigo=self.p.main(args+['--salida',tmp])
+            post.assert_not_called()
+            return codigo,avisos,prod
+    def test_formas_validas_sin_repetir_y_a_lo_mas_tres(self):
+        self.assertEqual(['referencia','bandas'],self.p.formas('referencia, BANDAS ,otra,referencia'))
+        self.assertEqual(3,len(self.p.formas('bandas,primer_cuadro,referencia,bandas')))
+        self.assertEqual([],self.p.formas('nada'))
+    def test_simular_no_gasta_y_ensena_lo_que_pediria(self):
+        codigo,avisos,prod=self.correr(['x:escena:1:abcdef12','--formas','referencia,primer_cuadro','--simular'],{})
+        self.assertEqual(0,codigo); prod.assert_not_called()
+        self.assertTrue(any('ONLY a reference' in a for a in avisos) and any('first frame' in a for a in avisos))
+    def test_sin_permiso_de_gasto_no_prueba_y_un_id_que_no_existe_tampoco(self):
+        codigo,avisos,prod=self.correr(['x:escena:1:abcdef12'],{'omni_flash_tope_dia':'0'})
+        self.assertEqual(5,codigo); prod.assert_not_called()
+        codigo,avisos,prod=self.correr(['x:escena:9:nada'],{'omni_flash_tope_dia':'3'})
+        self.assertEqual(2,codigo); prod.assert_not_called()
+        codigo,avisos,prod=self.correr(['x:escena:1:abcdef12','--formas','ninguna'],{'omni_flash_tope_dia':'3'})
+        self.assertEqual(2,codigo); prod.assert_not_called()
+    def test_un_texto_vetado_no_se_prueba(self):
+        self.fila['evidencia']=json.dumps({'dice':'Visítanos en Hermosillo','src':'laminas/b.png'})
+        codigo,avisos,prod=self.correr(['x:escena:1:abcdef12'],{'omni_flash_tope_dia':'3','contenido_ubicaciones_vetadas':'Hermosillo'})
+        self.assertEqual(4,codigo); prod.assert_not_called()
+    def test_cada_forma_deja_su_video_y_la_que_no_pasa_tambien_se_guarda(self):
+        def producir(trabajo,reglas,cat,salida,modo):
+            ruta=Path(salida)/'x-L1-hablada.mp4'; ruta.parent.mkdir(parents=True,exist_ok=True); ruta.write_bytes(modo.encode())
+            if modo=='primer_cuadro': raise MotorError('omni_flash no dijo la frase aprobada',intermitente=True)
+            return ruta,{'cuadro':modo}
+        codigo,avisos,prod=self.correr(['x:escena:1:abcdef12','--formas','referencia,primer_cuadro'],{'omni_flash_tope_dia':'3'},producir)
+        self.assertEqual(0,codigo); self.assertEqual(2,prod.call_count)
+        self.assertEqual(['referencia','primer_cuadro'],[c[0][4] for c in prod.call_args_list])
+        self.assertEqual({'voz':'integrada','dice':'Hola a todos.','ve':'Una mesa.','src':'laminas/b.png'},prod.call_args_list[0][0][0]['evidencia'])
+        self.assertTrue(any(a.startswith('✓ x-L1-referencia.mp4') for a in avisos) and any(a.startswith('✗ primer_cuadro') for a in avisos))
+        self.assertTrue(any('1 de 2' in a for a in avisos))

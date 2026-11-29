@@ -167,11 +167,14 @@ def video_hablado(reglas):
     return 'omni_flash' not in vetos and sala_adaptativa.tope_pago(reglas, 'omni_flash') > 0
 
 
-def version_hablada(ver):
+def version_hablada(ver, cuadro='bandas'):
     """La versión de una escena HABLADA de esa misma imagen: otra identidad en la COLA, para que
     no se confunda con la escena muda ya hecha de la lámina (y el corte, que se deriva de ellas,
-    también sea otro). Parte de la huella del catálogo; no la sustituye."""
-    return hashlib.md5(('%s:voz-integrada' % ver).encode('utf-8')).hexdigest()[:8]
+    también sea otro). Parte de la huella del catálogo; no la sustituye. La forma de darle la
+    lámina a Omni (`cuadro`) también cuenta: cambiarla abre trabajos nuevos y una pieza nunca
+    mezcla dos formas. «bandas» conserva la identidad de los primeros trabajos del 29-nov."""
+    semilla = '%s:voz-integrada' % ver if cuadro == 'bandas' else '%s:voz-integrada:%s' % (ver, cuadro)
+    return hashlib.md5(semilla.encode('utf-8')).hexdigest()[:8]
 
 
 def paquetes_del_monton(leer=None):
@@ -233,17 +236,24 @@ def _evidencia(t):
     return ev if isinstance(ev, dict) else {}
 
 
-def trabajos_sustituidos(cola, subidas, hablado):
-    """Escena, voz y corte PENDIENTES de un carrusel de la escalera que quedaron de la OTRA forma de
-    animarlo: de voz aparte cuando ya va con voz integrada, o al revés. Se cierran para no gastar
-    en un video que ya no se va a armar así. Lo hecho, lo que corre y las correcciones pedidas
-    por un editor no se tocan."""
+def trabajos_sustituidos(cola, subidas, hablado, cuadro=None):
+    """Escena, voz y corte PENDIENTES de un carrusel de la escalera que quedaron de OTRA forma de
+    animarlo: de voz aparte cuando ya va con voz integrada (o al revés), o de voz integrada con
+    otra forma de darle la lámina a Omni. Se cierran para no gastar en un video que ya no se va
+    a armar así. Lo hecho, lo que corre y las correcciones pedidas por un editor no se tocan."""
+    import sala_adaptativa
+
+    def de_otra_forma(ev):
+        integrada = ev.get('voz') == 'integrada'
+        if integrada != bool(hablado):
+            return True
+        return bool(hablado and cuadro and str(ev.get('cuadro') or sala_adaptativa.CUADRO_SIN_ANOTAR) != cuadro)
+
     return [{'id': t.get('id'), 'estado': 'fallo',
              'bloqueado_por': 'escalera: lo sustituye el video con voz %s' % ('integrada' if hablado else 'aparte')}
             for t in cola if isinstance(t, dict) and t.get('id') and str(t.get('pieza')) in (subidas or ())
             and t.get('estado') == 'pendiente' and t.get('etapa') in ('escena', 'voz', 'corte')
-            and not _evidencia(t).get('correccion')
-            and (_evidencia(t).get('voz') == 'integrada') != bool(hablado)]
+            and not _evidencia(t).get('correccion') and de_otra_forma(_evidencia(t))]
 
 
 def limitar_escalera(nuevos, cola, subidas, tope):
@@ -340,8 +350,13 @@ def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True, paquetes=No
         # Con voz integrada cada lámina es UNA toma que ya habla: no se abre voz aparte, y la
         # versión es otra para no pisar la escena muda que la lámina pudo tener.
         etapas = ('escena',) if hablado else ('escena', 'voz')
-        marca_voz = {'voz': 'integrada'} if hablado else {}
-        ver_de = version_hablada if hablado else (lambda v: v)
+        if hablado:
+            import sala_adaptativa
+            cuadro = sala_adaptativa.cuadro_hablado(reglas)
+            marca_voz = {'voz': 'integrada', 'cuadro': cuadro}
+            ver_de = lambda v, c=cuadro: version_hablada(v, c)
+        else:
+            marca_voz, ver_de = {}, (lambda v: v)
         estados = []
 
         for i, lam in enumerate(laminas):
@@ -572,7 +587,8 @@ def main():
     for f in en_espera:
         sala.avisar('   · escalera: %s espera su turno para video (REGLAS escalera_video_a_la_vez)' % f)
     sobrantes = trabajos_a_retirar(cola, retiradas)
-    sustituidos = trabajos_sustituidos(cola, subidas, video_hablado(reglas))
+    import sala_adaptativa
+    sustituidos = trabajos_sustituidos(cola, subidas, video_hablado(reglas), sala_adaptativa.cuadro_hablado(reglas))
     if sustituidos:
         sala.avisar('   · escalera: %d trabajo(s) pendientes quedaron de la otra forma de animar (voz aparte / integrada) y se cierran'
                     % len(sustituidos))

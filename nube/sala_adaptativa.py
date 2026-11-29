@@ -96,6 +96,18 @@ def hablada(trabajo):
 
 HABLADA_INTENTOS = 3            # tomas de pago por lámina antes de dejarla en «fallo» a la vista
 
+# Cómo viaja la lámina a Omni en una escena hablada (REGLAS `escalera_video_cuadro`). El productor
+# la anota en cada trabajo y en su identidad: cambiar de forma abre trabajos nuevos y una pieza
+# nunca mezcla dos formas. Lo que cada una le pide al modelo vive en `motores/escena_omni.py`.
+CUADROS_HABLADA = ('referencia', 'primer_cuadro', 'bandas')
+CUADRO_HABLADA = 'referencia'
+CUADRO_SIN_ANOTAR = 'bandas'    # los primeros trabajos (29-nov) no lo traían: se planearon así
+
+
+def cuadro_hablado(reglas):
+    m = str((reglas or {}).get('escalera_video_cuadro') or '').strip().lower()
+    return m if m in CUADROS_HABLADA else CUADRO_HABLADA
+
 
 def escena_hablada(trabajo, reglas, filas, cat, salida, cola, reservar=None):
     """Escena con la voz del propio modelo. Sólo la hace Omni: no espera una voz aparte ni cae a
@@ -111,7 +123,8 @@ def escena_hablada(trabajo, reglas, filas, cat, salida, cola, reservar=None):
     try:
         if reservar:
             reservar('omni_flash')
-        ruta, datos = escena_omni.producir_hablada(trabajo, reglas, cat, salida)
+        cuadro = str(trabajo['evidencia'].get('cuadro') or CUADRO_SIN_ANOTAR)
+        ruta, datos = escena_omni.producir_hablada(trabajo, reglas, cat, salida, cuadro)
     except MotorError as error:
         cuota = bool(getattr(error, 'esperar', False))
         nuevo = MotorError(str(error), intermitente=cuota or (error.intermitente and previos + 1 < HABLADA_INTENTOS))
