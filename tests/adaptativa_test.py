@@ -151,6 +151,10 @@ class EscenaHabladaTests(unittest.TestCase):
         with patch('sala_puntajes.leer',return_value={'etapas':{}}), patch('motores.escena_omni.producir_hablada',side_effect=rechazo):
             with self.assertRaises(MotorError) as e:a.escena(self.t,self.r,self.rows,{},'/tmp',[])
             self.assertFalse(e.exception.intermitente,'un rechazo de Google no se reintenta solo')
+    def test_una_evidencia_en_texto_no_es_hablada_ni_tumba(self):
+        for ev in ('{"voz": "integrada"}', None, ['voz'], {}):
+            self.assertFalse(a.hablada({'id':'x','evidencia':ev}))
+        self.assertTrue(a.hablada(self.t))
     def test_frase_segundos_parecido_y_texto_del_pedido(self):
         from motores import escena_omni as o
         self.assertEqual([4,7,8,15],[o.segundos_de_frase(' '.join(['p']*n)) for n in (3,11,14,31)])

@@ -235,6 +235,21 @@ class EscaleraVideoTests(unittest.TestCase):
         self.assertEqual([x["id"] for x in vuelta], ["a:escena:1:nuevo", "a:corte:completo:nuevo"], "al apagarla, se cierra lo hablado pendiente")
         self.assertEqual(planner.trabajos_sustituidos(cola, set(), True), [])
 
+    def test_la_evidencia_llega_como_texto_json_y_asi_se_lee(self):
+        # 29-nov: el Sheet devuelve la evidencia como TEXTO JSON. Tratarla como diccionario tumbó la
+        # corrida real; y leerla mal haría que el productor cerrara sus propias tomas habladas.
+        base = {"pieza": "a", "etapa": "escena", "estado": "pendiente"}
+        cola = [dict(base, id="a:escena:1:vieja", evidencia=json.dumps({"de": "x", "dice": "Texto"})),
+                dict(base, id="a:escena:1:hablada", evidencia=json.dumps({"de": "x", "voz": "integrada"})),
+                dict(base, id="a:escena:2:corr", evidencia=json.dumps({"correccion": {"de": "y"}})),
+                dict(base, id="a:escena:3:nada", evidencia=""), dict(base, id="a:escena:4:nulo", evidencia=None),
+                dict(base, id="a:escena:5:rota", evidencia="{no es json"), dict(base, id="a:escena:6:lista", evidencia="[1]"),
+                dict(base, id="a:escena:7:sin"), "fila rota", None]
+        self.assertEqual([x["id"] for x in planner.trabajos_sustituidos(cola, {"a"}, True)],
+                         ["a:escena:1:vieja", "a:escena:3:nada", "a:escena:4:nulo", "a:escena:5:rota", "a:escena:6:lista", "a:escena:7:sin"],
+                         "la hablada y la corrección se respetan; lo demás es de la forma anterior")
+        self.assertEqual([x["id"] for x in planner.trabajos_sustituidos(cola, {"a"}, False)], ["a:escena:1:hablada"])
+
     def test_no_sube_sin_paquete_con_la_escalera_apagada_con_el_video_en_pausa_ni_con_guion_heredado(self):
         self.assertEqual(self.plan(tira("Carrusel", count=1), self.ON, set())[0], [])
         self.assertEqual(self.plan(tira("Carrusel", count=1), {}, {"Pieza sintética"})[0], [])
