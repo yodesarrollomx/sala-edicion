@@ -470,3 +470,19 @@ test('el timeout del día incluye la descarga del cuerpo JSON',async()=>{
  await assert.rejects(()=>ctx.run('',1,8000,true));assert.equal(aborted,true);
  assert.equal(ctx.window.SalaRendimiento[0].resultado,'timeout');
 });
+
+test('Ajustes avisa cuando el motor de pago se quedó sin saldo y deja de avisar con la siguiente toma buena', () => {
+  const contexto = {};
+  vm.runInNewContext(extraer('const omniSinSaldo=', 'async function pintarReglasSala(') + '\nthis.sinSaldo = omniSinSaldo;', contexto);
+  const razon = 'omni_flash sin saldo en Google (falta recargar el prepago) · payment_required: Your prepayment credits are depleted.';
+  const fila = intentos => ({ etapa: 'escena', evidencia: { intentos_motores: intentos } });
+  assert.equal(contexto.sinSaldo(null), false);
+  assert.equal(contexto.sinSaldo([{ evidencia: '{"intentos_motores": []}' }, fila(null), fila([null])]), false);
+  assert.equal(contexto.sinSaldo([fila([{ motor: 'omni_flash', estado: 'hecho', ts: 10 }])]), false);
+  assert.equal(contexto.sinSaldo([fila([{ motor: 'omni_flash', estado: 'cuota', razon, ts: 20 }])]), true);
+  // el 29-nov los tres rechazos quedaron anotados como «fallo» con el texto crudo de Google
+  assert.equal(contexto.sinSaldo([fila([{ motor: 'omni_flash', estado: 'fallo', razon: 'omni_flash payment_required: Your prepayment credits are depleted.', ts: 20 }])]), true);
+  assert.equal(contexto.sinSaldo([fila([{ motor: 'omni_flash', estado: 'cuota', razon, ts: 20 }]), fila([{ motor: 'omni_flash', estado: 'hecho', ts: 30 }])]), false);
+  assert.equal(contexto.sinSaldo([fila([{ motor: 'omni_flash', estado: 'cuota', razon: 'omni_flash 429: too_many_requests', ts: 20 }])]), false);
+  assert.equal(contexto.sinSaldo([fila([{ motor: 'wan_hf', estado: 'fallo', razon, ts: 20 }])]), false);
+});

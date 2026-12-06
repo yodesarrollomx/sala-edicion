@@ -20,6 +20,13 @@ class MotorError(RuntimeError):
         self.intermitente = intermitente
 
 
+def sin_saldo(texto):
+    """El proveedor de pago rechazó por saldo (29-nov: Google contestó «payment_required», prepago
+    agotado). No es una falla de la toma ni del motor: se espera a que Dirección recargue."""
+    texto = str(texto or '').lower()
+    return any(x in texto for x in ('payment_required', 'prepayment credits', 'sin saldo en google'))
+
+
 def lamina_de(trabajo):
     """{src, dice, ve, nota} de la lámina de un trabajo. Primero la evidencia; si le falta
     `src` (los trabajos encolados antes del 23-sep no la traían), la tira `datos/tiras/<de>.json`.

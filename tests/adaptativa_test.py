@@ -181,6 +181,58 @@ class EscenaHabladaTests(unittest.TestCase):
         cola=[dict(etapa='escena',evidencia={'intentos_motores':[{'motor':'omni_flash','estado':'revision','ts':__import__('time').time()}]*5})]
         with patch('sala_puntajes.leer',return_value={'etapas':{}}):
             self.assertIn('omni_flash',a.candidatos('escena',{'id':'x'},self.r,self.rows,cola)[0])
+    def test_sin_saldo_en_google_espera_sin_quemar_intentos_ni_tope(self):
+        """29-nov: Google contestó «payment_required» (prepago agotado) y tres láminas quedaron en
+        «fallo», con un intento y una toma del tope gastados sin que se produjera nada."""
+        import io, urllib.error
+        from motores import escena_omni as o
+        razon='omni_flash payment_required: Your prepayment credits are depleted.'
+        cuerpo=json.dumps({'error':{'code':'payment_required','message':'Your prepayment credits are depleted.'}}).encode()
+        http=lambda codigo:urllib.error.HTTPError('u',codigo,'x',{},io.BytesIO(cuerpo))
+        with patch.dict('os.environ',{'GEMINI_API_KEY':'k'}):
+            for codigo in (402,400,403):                      # lo que clasifica es el nombre del error, no el HTTP
+                with patch('urllib.request.urlopen',side_effect=http(codigo)), self.assertRaises(MotorError) as e:o.llamar('POST','interactions',{})
+                self.assertTrue(e.exception.intermitente and e.exception.esperar and e.exception.sin_saldo)
+                self.assertIn('sin saldo',str(e.exception)); self.assertIn('payment_required',str(e.exception))
+            with patch('urllib.request.urlopen',side_effect=http(402)), self.assertRaises(MotorError) as e:o.generar('p',6)
+            self.assertTrue(e.exception.sin_consumo,'rechazada al pedirla: no se produjo ni se cobró')
+        ocupado=MotorError('omni_flash 429: m',intermitente=True); ocupado.esperar=True
+        with patch.object(o,'llamar',side_effect=[{'id':'i','status':'in_progress'},ocupado]), patch('time.sleep'), self.assertRaises(MotorError) as e:o.generar('p',6)
+        self.assertFalse(getattr(e.exception,'sin_consumo',False),'la toma ya estaba pedida: ese intento sí cuenta')
+        saldo=MotorError(razon,intermitente=True); saldo.esperar=True; saldo.sin_consumo=True
+        usados=[]; devueltos=[]
+        def reservar(nombre):usados.append(nombre)
+        reservar.devolver=devueltos.append
+        t=dict(self.t,evidencia=dict(self.t['evidencia'],intentos_motores=[{'motor':'omni_flash','estado':'fallo','razon':razon}]*2))
+        with patch('sala_puntajes.leer',return_value={'etapas':{}}), patch('motores.escena_omni.producir_hablada',side_effect=saldo) as omni:
+            with self.assertRaises(MotorError) as e:a.escena(t,self.r,self.rows,{},'/tmp',[],reservar)
+        self.assertTrue(e.exception.intermitente); self.assertEqual('cuota',e.exception.intentos[0]['estado'])
+        self.assertEqual((['omni_flash'],['omni_flash']),(usados,devueltos),'la reserva se devuelve: no se gastó')
+        self.assertTrue(omni.call_args[1]['exigente'],'los rechazos por saldo no son intentos de la lámina')
+        with patch('sala_puntajes.leer',return_value={'etapas':{}}), \
+             patch('motores.escena_omni.producir_hablada',side_effect=MotorError('toma muda',intermitente=True)):
+            with self.assertRaises(MotorError):a.escena(self.t,self.r,self.rows,{},'/tmp',[],reservar)
+        self.assertEqual(['omni_flash'],devueltos,'una toma que salió mal sí gastó: su reserva se queda')
+        self.assertEqual({'usos_motores':{'d':{'omni_flash':0}}},a.sin_reserva({'usos_motores':{'d':{'omni_flash':1}}},'d','omni_flash'))
+        self.assertEqual({'voz':'integrada'},a.sin_reserva({'voz':'integrada'},'d','omni_flash'))
+    def test_lo_que_quedo_en_fallo_por_saldo_se_reabre_solo_y_ese_intento_no_cuenta(self):
+        razon='omni_flash payment_required: Your prepayment credits are depleted.'
+        cola=[{'id':'a','estado':'fallo','evidencia':{'voz':'integrada','error':razon,'usos_motores':{'2026-01-01':{'omni_flash':1}},
+                    'intentos_motores':[{'motor':'omni_flash','estado':'fallo','razon':razon,'ts':1}]}},
+              {'id':'b','estado':'fallo','evidencia':{'error':'omni_flash 400: imagen rechazada',
+                    'intentos_motores':[{'motor':'omni_flash','estado':'fallo','razon':'omni_flash 400: imagen rechazada'}]}},
+              {'id':'c','estado':'hecho','evidencia':{'error':razon}},
+              {'id':'d','estado':'fallo','evidencia':'{"error": "payment_required"}'}]
+        filas=a.reabrir_sin_saldo(cola,'2026-01-01')
+        self.assertEqual(['a'],[f['id'] for f in filas])
+        ev=filas[0]['evidencia']
+        self.assertEqual(('pendiente',0,'cuota'),(filas[0]['estado'],ev['usos_motores']['2026-01-01']['omni_flash'],ev['intentos_motores'][0]['estado']))
+        self.assertNotIn('error',ev); self.assertEqual(('pendiente','integrada'),(cola[0]['estado'],cola[0]['evidencia']['voz']))
+        self.assertEqual('fallo',cola[1]['estado'],'un rechazo de verdad no se reabre')
+        self.assertEqual([],a.reabrir_sin_saldo(cola,'2026-01-01'),'no se reabre dos veces')
+        with patch('sala_puntajes.leer',return_value={'etapas':{}}), patch.object(m,'_hoy_prefijo',return_value='2026-01-01'):
+            self.assertIn('omni_flash',a.candidatos('escena',{'id':'x'},self.r,self.rows,[dict(cola[0],etapa='escena')])[0],
+                          'ya no cuenta para el tope del día (el intento es viejo: tampoco pausa el motor)')
     def test_una_evidencia_en_texto_no_es_hablada_ni_tumba(self):
         for ev in ('{"voz": "integrada"}', None, ['voz'], {}):
             self.assertFalse(a.hablada({'id':'x','evidencia':ev}))

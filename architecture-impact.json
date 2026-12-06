@@ -1,11 +1,10 @@
 {
   "model_revision": "2026-11-09.sala-corta.2",
   "proposal_id": "CHG-SALA-CORTA-20261109",
-  "summary": "Dos arreglos tras el primer video con voz integrada. (1) La entrega de cortes ya no se cancela cuando el ejecutor se encadena: se pide sólo cuando esa vuelta terminó un corte y entonces el ejecutor no se encadena. (2) Revisión de cada toma hablada: si el oído ve una imagen fija o el letrero de la lámina copiado, la toma se repite hasta dos veces y a la tercera se acepta con la pega anotada; cuenta para el tope de gasto, no como falla del motor.",
+  "summary": "El prepago de Google se agotó (29-nov) y Omni contestó payment_required: se trató como falla y tres láminas del video con voz integrada quedaron en fallo con un intento y una toma del tope gastados sin producir nada. Ahora un rechazo por saldo espera (cuota), no cuenta como intento de la lámina, devuelve su reserva del tope del día y lo ya fallado sólo por saldo se reabre solo; Ajustes avisa «Encendido, pero sin saldo».",
   "components": [
     "SYS-SALA",
     "SVC-SALA-EJECUTOR",
-    "EXT-ACTIONS",
     "EXT-MOTORES-MEDIA"
   ],
   "tests": [

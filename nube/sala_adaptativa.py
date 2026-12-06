@@ -3,12 +3,13 @@
 Un motor de PAGO sólo entra si Dirección lo autoriza con la REGLA `<motor>_tope_dia` > 0
 (clips por día). Sin esa regla no se gasta, aunque el motor tenga fila encendida en MOTORES.
 """
+import copy
 import hashlib
 import math
 import time
 import sala_motores
 import sala_puntajes
-from motores._comun import MotorError
+from motores._comun import MotorError, sin_saldo
 
 IMPLEMENTADOS = {'escena': {'wan_hf', 'codigo', 'omni_flash'}, 'voz': {'gemini_tts', 'kokoro'}}
 PAGO = {'escena': {'omni_flash'}}
@@ -109,6 +110,44 @@ def cuadro_hablado(reglas):
     return m if m in CUADROS_HABLADA else CUADRO_HABLADA
 
 
+def _devolver(reservar, nombre, error):
+    """El proveedor rechazó la petición ANTES de producir (sin saldo o sin cuota): ese intento no
+    gastó y su reserva se devuelve. Cualquier otro tropiezo se queda contado (una interrupción no
+    vuelve gratuito el intento)."""
+    devolver = getattr(reservar, 'devolver', None)
+    if devolver and getattr(error, 'sin_consumo', False):
+        devolver(nombre)
+
+
+def sin_reserva(evidencia, dia, nombre):
+    """La evidencia sin la última reserva de `nombre` ese día (nunca baja de cero)."""
+    evidencia = copy.deepcopy(evidencia) if isinstance(evidencia, dict) else {}
+    usos = (evidencia.get('usos_motores') or {}).get(dia)
+    if isinstance(usos, dict) and int(usos.get(nombre) or 0) > 0:
+        usos[nombre] = int(usos[nombre]) - 1
+    return evidencia
+
+
+def reabrir_sin_saldo(cola, hoy):
+    """Trabajos que quedaron en «fallo» sólo porque el proveedor de pago rechazó por saldo (29-nov:
+    tres láminas de un carrusel). Nadie reintenta un «fallo», así que se reabren aquí: vuelven a
+    «pendiente» y ese rechazo deja de contar como intento de la lámina y como toma del día.
+    Devuelve las filas para el Sheet; `cola` queda ya corregida."""
+    filas = []
+    for t in cola:
+        ev = t.get('evidencia')
+        if str(t.get('estado')) != 'fallo' or not isinstance(ev, dict) or not sin_saldo(ev.get('error')):
+            continue
+        ev = {k: v for k, v in copy.deepcopy(ev).items() if k != 'error'}
+        for i in ev.get('intentos_motores') or []:
+            if isinstance(i, dict) and i.get('estado') == 'fallo' and sin_saldo(i.get('razon')):
+                i['estado'] = 'cuota'
+                ev = sin_reserva(ev, hoy, i.get('motor'))
+        t.update(estado='pendiente', evidencia=ev)
+        filas.append({'id': t.get('id'), 'estado': 'pendiente', 'evidencia': ev})
+    return filas
+
+
 def escena_hablada(trabajo, reglas, filas, cat, salida, cola, reservar=None):
     """Escena con la voz del propio modelo. Sólo la hace Omni: no espera una voz aparte ni cae a
     Wan o al pintarrón (saldría muda). Sin cupo o sin permiso se queda pendiente, sin gastar; y
@@ -120,8 +159,10 @@ def escena_hablada(trabajo, reglas, filas, cat, salida, cola, reservar=None):
     from motores import escena_omni
     # «revision» es una toma que salió pero conviene repetir (imagen fija, letrero copiado): cuenta
     # para el tope de intentos de la lámina, no para el corte de un motor que falla (candidatos).
+    # Un rechazo por saldo no es un intento de la lámina: no se produjo nada.
     previos = sum(1 for i in (trabajo['evidencia'].get('intentos_motores') or [])
-                  if isinstance(i, dict) and i.get('motor') == 'omni_flash' and i.get('estado') in ('fallo', 'revision'))
+                  if isinstance(i, dict) and i.get('motor') == 'omni_flash'
+                  and i.get('estado') in ('fallo', 'revision') and not sin_saldo(i.get('razon')))
     ultimo = previos + 1 >= HABLADA_INTENTOS
     try:
         if reservar:
@@ -132,6 +173,7 @@ def escena_hablada(trabajo, reglas, filas, cat, salida, cola, reservar=None):
         ruta, datos = escena_omni.producir_hablada(trabajo, reglas, cat, salida, cuadro, exigente=not ultimo)
     except MotorError as error:
         cuota = bool(getattr(error, 'esperar', False))
+        _devolver(reservar, 'omni_flash', error)
         estado = 'cuota' if cuota else 'revision' if getattr(error, 'revision', False) else 'fallo'
         nuevo = MotorError(str(error), intermitente=cuota or (error.intermitente and not ultimo))
         nuevo.intentos = [{'motor': 'omni_flash', 'estado': estado, 'razon': str(error), 'ts': time.time()}]
@@ -173,6 +215,7 @@ def escena(trabajo, reglas, filas, cat, salida, cola, reservar=None):
                 'runtime': 'github_actions',
                 'duracion_objetivo_s': segundos}
         except MotorError as error:
+            _devolver(reservar, nombre, error)
             intentos.append({'motor': nombre, 'estado': 'cuota' if getattr(error, 'esperar', False) else 'fallo',
                              'razon': str(error), 'ts': time.time()})
     error = MotorError('sin alternativa gratuita disponible; revisar motores/vetos o esperar cuota', intermitente=True)

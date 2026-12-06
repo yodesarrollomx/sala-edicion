@@ -270,6 +270,18 @@ comparten turno y el encadenado le quitaba el lugar, así que un corte terminado
 quedara trabajo (el primer video con voz integrada hubo que entregarlo a mano). Ahora la entrega se pide sólo
 cuando esa vuelta terminó un corte, y entonces el ejecutor no se encadena.
 
+**Sin saldo en Google (29-nov, 20:16Z, medido).** El proyecto de Google paga por adelantado (prepago). Ese día
+se agotó y Omni contestó `payment_required` («Your prepayment credits are depleted») con un HTTP que no era
+429. Se trató como falla de la toma: tres láminas de «La estafeta del proyecto» quedaron en `fallo` (que
+nadie reintenta), cada una con un intento y una toma del tope gastados sin que se produjera ni se cobrara
+nada. Desde entonces: un rechazo por saldo se anota como `cuota` (pausa a Omni una hora, el trabajo sigue
+`pendiente`), no cuenta como intento de la lámina y devuelve su reserva del tope del día, porque Google
+rechazó antes de producir (`generar` marca `sin_consumo` sólo si el rechazo llega al pedir la toma; una vez
+pedida, cualquier tropiezo sí cuenta). Lo que ya había quedado en `fallo` sólo por saldo lo reabre el
+ejecutor al empezar (`sala_adaptativa.reabrir_sin_saldo`). Ajustes lo dice en «Motor de video de pago»:
+«Encendido, pero sin saldo» hasta que haya otra toma buena. **Recargar el prepago es de Dirección** (Google
+AI Studio, facturación del proyecto): con saldo, el video sigue solo en la siguiente vuelta del ejecutor.
+
 **Reactivación · 28-nov-2026 (Dirección: «reactiva todo»):** `nube_ejecuta_etapas` volvió a
 `voz,escena,corte,prospecto` y el productor y el ejecutor recuperaron su horario en
 `sala-cada-hora.yml`. `semillero_activo` ya estaba en 1 (lo frena sólo `semillero_minimo_monton`).

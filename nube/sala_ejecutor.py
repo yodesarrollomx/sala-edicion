@@ -408,6 +408,15 @@ def main():
             sala.post('cola', op='estado', filas=[{'id': t['id'], 'estado': 'pendiente',
                                                     'evidencia': t['evidencia']} for t in sin_drive])
 
+    # 29-nov: el prepago de Google se agotó y tres tomas del video con voz quedaron en «fallo», que
+    # nadie reintenta. No fue la toma: se reabren solas y ese rechazo no cuenta (ni para la lámina
+    # ni para el tope del día). Con saldo otra vez, siguen sin que nadie las empuje.
+    import sala_adaptativa
+    reabiertos = sala_adaptativa.reabrir_sin_saldo(cola, sala.hoy_hermosillo())
+    if reabiertos and not args.simular:
+        sala.avisar('↺ %d trabajo(s) que fallaron sólo por saldo del proveedor de pago se reabren' % len(reabiertos))
+        sala.post('cola', op='estado', filas=reabiertos)
+
     pendientes = [t for t in cola if str(t.get('estado')) == 'pendiente'
                   and str(t.get('etapa')) in habilitadas]
     # Sin esto, --limite cortaba en el orden que devolviera el Sheet — casi siempre orden de
@@ -462,6 +471,12 @@ def main():
             if not ack.get('ok') or ack.get('ignoradas'):
                 raise MotorError('no se confirmó reserva de cuota; no consumir motor', intermitente=True)
             t.update(evidencia=entrada, motor=nombre)
+
+        def devolver(nombre):
+            # El proveedor rechazó ANTES de producir (sin saldo o sin cuota): ese intento no gastó.
+            # Viaja al Sheet con la evidencia final de este trabajo, unas líneas abajo.
+            t.update(evidencia=sala_adaptativa.sin_reserva(t.get('evidencia') or {}, sala.hoy_hermosillo(), nombre))
+        reservar.devolver = devolver
 
         try:
             estado, ev = ejecutar_uno(t, reglas, motores_resp, cat, drive_raiz, cola, reservar)
