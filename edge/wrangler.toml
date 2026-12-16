@@ -1,0 +1,29 @@
+# Configuración de Cloudflare Workers para YOD Embudo Edge
+# Documentación de despliegue paso a paso: ver README.md
+
+name = "yod-embudo-edge"
+main = "src/worker.js"
+compatibility_date = "2025-03-01"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[[kv_namespaces]]
+binding = "EMBUDO_KV"
+# Reemplaza este placeholder con el ID real del namespace KV creado en Cloudflare:
+#   npx wrangler kv namespace create EMBUDO_KV
+id = "REEMPLAZAR_CON_ID_KV_EMBUDO"
+
+[vars]
+# Variables públicas (NUNCA coloques aquí llaves, tokens ni URLs secretas de /exec)
+MEDIOS_URL = "https://yodesarrollomx.github.io/sala-edicion/datos/medios-publicos.json"
+EMBUDO_JSON_URL = "https://yodesarrollomx.github.io/sala-edicion/datos/embudo.json"
+# URL pública del Portero (puede sobrescribirse con secret `PORTERO_URL` en Cloudflare)
+PORTERO_URL = "https://script.google.com/macros/s/AKfycbwlDDCWWzOWYZsUpBU9uqsQ7aenQ469PF6s6FkNlBFS1_cJSU5njG9oQmuyELy5zlqzFg/exec"
+
+# Secrets obligatorios en Cloudflare (cargar con `wrangler secret put` o desde el panel):
+#   - SALA_GAS_EXEC       (URL /exec de la Sala de Edición)
+#   - SALA_CLAVE_AGENTE   (clave de lectura de agente para dia y expedientes)
+#   - AURUM_BOARD_GAS     (URL /exec del CRM aurum-board para recurso=board)
+#   - AURUM_BOARD_KEY     (clave/token de lectura para recurso=board; opcional)
+#   - PORTERO_BACKUP_URL  (URL /exec de respaldo del Portero; opcional)

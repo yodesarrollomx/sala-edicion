@@ -38,7 +38,7 @@ jobs:
       name: github-pages
       url: ${{ steps.despliegue.outputs.page_url }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,13 +57,36 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install --quiet google-auth requests pillow
+      - name: Restaurar caché direccionada por SHA-256 de medios públicos
+        id: media_cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/sala-medios-cache
+          key: sala-medios-publicos-v1-
+          restore-keys: |
+            sala-medios-publicos-v1-
       - name: Validar versión de datos y mutex antes de construir
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLICAR_SHA: ${{ inputs.sha || github.sha }}
           SNAPSHOT_ID: ${{ inputs.snapshot_id || '0' }}
           LEASE: ${{ inputs.lease }}
+          SALA_MEDIA_CACHE_DIR: ${{ runner.temp }}/sala-medios-cache
         run: python3 nube/snapshots_online.py stage --sha "$PUBLICAR_SHA" --snapshot-id "$SNAPSHOT_ID" --lease "$LEASE"
+      - name: Calcular huella del manifiesto de medios públicos
+        id: media_hash
+        run: |
+          if [ -f datos/medios-publicos.json ]; then
+            sha=$(sha256sum datos/medios-publicos.json | awk '{print $1}')
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Guardar caché de medios públicos verificados (si es nueva huella)
+        if: steps.media_hash.outputs.sha != '' && steps.media_cache.outputs.cache-matched-key != format('sala-medios-publicos-v1-{0}', steps.media_hash.outputs.sha)
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/sala-medios-cache
+          key: sala-medios-publicos-v1-${{ steps.media_hash.outputs.sha }}
       - name: Compuertas de producción
         run: |
           python3 nube/verificar.py
@@ -74,6 +97,7 @@ jobs:
       - name: Construir bundle público sin logs ni archivos privados del runner
         env:
           GH_TOKEN: ${{ github.token }}
+          SALA_MEDIA_CACHE_DIR: ${{ runner.temp }}/sala-medios-cache
         run: python3 nube/snapshots_online.py bundle --destino "$RUNNER_TEMP/sitio-online"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
