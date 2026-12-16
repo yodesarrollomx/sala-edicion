@@ -676,33 +676,57 @@ class Snapshots:
                 return parsed
             except (TypeError, ValueError):
                 raise OnlineError("URL pública de medio no autorizada") from None
-        current, original = url, parsed_url(url)
+        original = parsed_url(url)
         if (original.scheme != "https" or original.hostname != "github.com"
                 or original.username or original.password or original.query or original.fragment
                 or not original.path.startswith("/" + self.repo + "/releases/download/")):
             raise OnlineError("URL pública de medio no autorizada")
         opener = urllib.request.build_opener(NoRedirect)
-        for _ in range(4):
-            request = urllib.request.Request(current, headers={"Cache-Control": "no-cache"})
-            try:
-                with opener.open(request, timeout=90) as response:
-                    raw = response.read(MAX_FILE + 1)
-                if len(raw) > MAX_FILE:
-                    raise OnlineError("Descarga pública demasiado grande")
-                return raw
-            except urllib.error.HTTPError as exc:
-                if exc.code not in (301, 302, 303, 307, 308):
+        sleep_fn = getattr(self, "sleep", time.sleep)
+        transient_codes = (408, 429, 500, 502, 503, 504)
+        max_attempts = 4
+        for attempt in range(max_attempts):
+            current = url
+            retry_delay = None
+            for _ in range(4):
+                request = urllib.request.Request(current, headers={"Cache-Control": "no-cache"})
+                try:
+                    with opener.open(request, timeout=90) as response:
+                        raw = response.read(MAX_FILE + 1)
+                    if len(raw) > MAX_FILE:
+                        raise OnlineError("Descarga pública demasiado grande")
+                    return raw
+                except urllib.error.HTTPError as exc:
+                    if exc.code in (301, 302, 303, 307, 308):
+                        target = exc.headers.get("Location", "")
+                        parsed = parsed_url(target)
+                        if (parsed.scheme != "https" or parsed.username or parsed.password or parsed.fragment
+                                or parsed.hostname not in {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"}
+                                or (parsed.hostname == "github.com" and (parsed.path != original.path or parsed.query))):
+                            raise OnlineError("Redirección pública no autorizada") from None
+                        current = target
+                        continue
+                    if exc.code in transient_codes and attempt + 1 < max_attempts:
+                        header_val = exc.headers.get("Retry-After", "") if exc.headers else ""
+                        try:
+                            parsed_delay = int(str(header_val).strip())
+                        except (TypeError, ValueError):
+                            parsed_delay = 0
+                        retry_delay = max(1, min(parsed_delay, 30)) if parsed_delay > 0 else min(2 ** attempt, 16)
+                        break
                     raise OnlineError("Descarga pública no confirmada") from None
-                target = exc.headers.get("Location", "")
-                parsed = parsed_url(target)
-                if (parsed.scheme != "https" or parsed.username or parsed.password or parsed.fragment
-                        or parsed.hostname not in {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"}
-                        or (parsed.hostname == "github.com" and (parsed.path != original.path or parsed.query))):
-                    raise OnlineError("Redirección pública no autorizada") from None
-                current = target
-            except (OSError, urllib.error.URLError, ValueError):
-                raise OnlineError("Descarga pública no confirmada") from None
-        raise OnlineError("Demasiadas redirecciones públicas")
+                except (OSError, urllib.error.URLError):
+                    if attempt + 1 < max_attempts:
+                        retry_delay = min(2 ** attempt, 16)
+                        break
+                    raise OnlineError("Descarga pública no confirmada") from None
+                except ValueError:
+                    raise OnlineError("Descarga pública no confirmada") from None
+            else:
+                raise OnlineError("Demasiadas redirecciones públicas")
+            if retry_delay is not None:
+                sleep_fn(retry_delay)
+        raise OnlineError("Descarga pública no confirmada")
 
     def _assert_media_origin(self, files):
         """A dirty checkout cannot introduce an unacknowledged public map."""
@@ -718,19 +742,40 @@ class Snapshots:
 
     def _media_cache(self, manifest):
         catalog = {entry["url"]: entry for entry in manifest["entries"].values()}
+        env = getattr(self, "env", None) or {}
+        custom_dir = str(env.get("SALA_MEDIA_CACHE_DIR") or "").strip()
         directory = self.state_dir / "medios-publicos"
-        directory.mkdir(exist_ok=True)
+        if custom_dir:
+            raw_path = Path(custom_dir)
+            if not raw_path.is_symlink():
+                candidate = raw_path.resolve()
+                if candidate != self.root and self.root not in candidate.parents:
+                    directory = candidate
+        directory.mkdir(parents=True, exist_ok=True)
 
         def fetch(url):
             entry = catalog.get(url)
             if entry is None:
                 raise OnlineError("Descarga no declarada en medios públicos")
             cache = directory / entry["sha256"]
-            raw = cache.read_bytes() if cache.is_file() else self.anonymous_media(url)
-            if len(raw) != entry["bytes"] or digest(raw) != entry["sha256"]:
-                raise OnlineError("Los bytes públicos no coinciden con su manifiesto")
-            if not cache.exists():
-                temp = cache.with_suffix(".tmp")
+            raw = None
+            if cache.is_file() and not cache.is_symlink():
+                try:
+                    cached_bytes = cache.read_bytes() if cache.stat().st_size == entry["bytes"] else None
+                except OSError:
+                    cached_bytes = None
+                if cached_bytes is not None and len(cached_bytes) == entry["bytes"] and digest(cached_bytes) == entry["sha256"]:
+                    raw = cached_bytes
+                else:
+                    try:
+                        cache.unlink()
+                    except OSError:
+                        pass
+            if raw is None:
+                raw = self.anonymous_media(url)
+                if len(raw) != entry["bytes"] or digest(raw) != entry["sha256"]:
+                    raise OnlineError("Los bytes públicos no coinciden con su manifiesto")
+                temp = cache.with_name(cache.name + f".{os.getpid()}.tmp")
                 temp.write_bytes(raw)
                 temp.replace(cache)
             return raw

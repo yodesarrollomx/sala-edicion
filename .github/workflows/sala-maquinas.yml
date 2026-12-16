@@ -39,16 +39,43 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Restaurar caché direccionada por SHA-256 de medios públicos
+        id: media_cache
+        continue-on-error: true
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/sala-medios-cache
+          key: sala-medios-publicos-v1-
+          restore-keys: |
+            sala-medios-publicos-v1-
+
       - name: Hidratar último snapshot y serializar la publicación de datos
         env:
           GH_TOKEN: ${{ github.token }}
           SIMULAR: ${{ inputs.simular }}
           MODO: ${{ inputs.modo }}
+          SALA_MEDIA_CACHE_DIR: ${{ runner.temp }}/sala-medios-cache
         run: |
           lock=--lock
           [ "$SIMULAR" = true ] && lock=
           [ "$MODO" = simular ] && lock=
           python3 nube/snapshots_online.py bootstrap --proceso maquinas $lock
+
+      - name: Calcular huella del manifiesto de medios públicos
+        id: media_hash
+        run: |
+          if [ -f datos/medios-publicos.json ]; then
+            sha=$(sha256sum datos/medios-publicos.json | awk '{print $1}')
+            echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Guardar caché de medios públicos verificados (si es nueva huella)
+        if: steps.media_hash.outputs.sha != '' && steps.media_cache.outputs.cache-matched-key != format('sala-medios-publicos-v1-{0}', steps.media_hash.outputs.sha)
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/sala-medios-cache
+          key: sala-medios-publicos-v1-${{ steps.media_hash.outputs.sha }}
 
       - name: Leer la salud de los centinelas
         env:

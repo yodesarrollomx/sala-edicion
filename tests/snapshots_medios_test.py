@@ -386,6 +386,77 @@ class AnonymousDownload(unittest.TestCase):
                 self.assertRaisesRegex(so.OnlineError, "Demasiadas redirecciones"):
             snapshot.anonymous_media(stable)
 
+    def test_retries_transient_429_and_network_errors_but_never_retries_404(self):
+        snapshot = object.__new__(so.Snapshots)
+        snapshot.repo = mp.REPO
+        slept = []
+        snapshot.sleep = slept.append
+        stable = f"https://github.com/{mp.REPO}/releases/download/sala-media-" + "b" * 64 + "-mesa/" + "a" * 64 + ".png"
+
+        calls = []
+        def transient_429(request, **kwargs):
+            calls.append(request.full_url)
+            if len(calls) == 1:
+                raise urllib.error.HTTPError(stable, 429, "Too Many Requests", {"Retry-After": "3"}, None)
+            if len(calls) == 2:
+                raise urllib.error.HTTPError(stable, 302, "Found", {
+                    "Location": "https://release-assets.githubusercontent.com/object?sig=1"}, None)
+            if len(calls) == 3:
+                raise urllib.error.URLError("transient reset")
+            return io.BytesIO(public.PNG)
+
+        opener = type("Opener", (), {"open": staticmethod(transient_429)})()
+        with patch.object(so.urllib.request, "build_opener", return_value=opener):
+            self.assertEqual(snapshot.anonymous_media(stable), public.PNG)
+        # Reintentos reinician siempre desde la URL estable y respetan Retry-After / backoff
+        self.assertEqual(calls, [stable, stable, "https://release-assets.githubusercontent.com/object?sig=1", stable])
+        self.assertEqual(slept, [3, 2])
+
+        # 404 permanente falla cerrado en el primer intento sin dormir ni reintentar
+        slept.clear()
+        calls_404 = []
+        def permanent_404(request, **kwargs):
+            calls_404.append(request.full_url)
+            raise urllib.error.HTTPError(stable, 404, "Not Found", {}, None)
+        opener_404 = type("Opener", (), {"open": staticmethod(permanent_404)})()
+        with patch.object(so.urllib.request, "build_opener", return_value=opener_404), \
+                self.assertRaisesRegex(so.OnlineError, "no confirmada"):
+            snapshot.anonymous_media(stable)
+        self.assertEqual(len(calls_404), 1)
+        self.assertEqual(slept, [])
+
+    def test_external_media_cache_verifies_sha256_and_replaces_corrupt_entries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            root.mkdir()
+            state_dir = Path(tmp) / "state"
+            state_dir.mkdir()
+            cache_dir = Path(tmp) / "shared-cache"
+            cache_dir.mkdir()
+            sha = so.digest(public.PNG)
+            url = f"https://github.com/{mp.REPO}/releases/download/sala-media-" + "b" * 64 + f"-mesa/{sha}.png"
+            manifest = {"schema": 1, "repo": mp.REPO, "entries": {
+                "laminas/t/L1.png": {"sha256": sha, "bytes": len(public.PNG), "mime": "image/png",
+                                     "release_id": 1, "asset_id": 2, "tag": "sala-media-" + "b" * 64 + "-mesa", "url": url}
+            }}
+            snapshot = object.__new__(so.Snapshots)
+            snapshot.root = root
+            snapshot.state_dir = state_dir
+            snapshot.env = {"SALA_MEDIA_CACHE_DIR": str(cache_dir)}
+            downloads = []
+            snapshot.anonymous_media = lambda u: (downloads.append(u), public.PNG)[1]
+
+            # Sembrar archivo corrupto en caché compartida: debe descartarlo y bajar en vivo
+            (cache_dir / sha).write_bytes(b"corrupto")
+            fetch = snapshot._media_cache(manifest)
+            self.assertEqual(fetch(url), public.PNG)
+            self.assertEqual(len(downloads), 1)
+            self.assertEqual((cache_dir / sha).read_bytes(), public.PNG)
+
+            # Segunda lectura reutiliza la caché sin red y manteniendo integridad SHA-256
+            self.assertEqual(fetch(url), public.PNG)
+            self.assertEqual(len(downloads), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

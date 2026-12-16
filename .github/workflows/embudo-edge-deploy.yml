@@ -1,0 +1,148 @@
+name: Embudo Edge · Verificar / Desplegar Worker
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'verificar (sólo lectura: pruebas + permisos CF + inventario KV/Workers) o desplegar (wrangler deploy)'
+        type: choice
+        options:
+          - verificar
+          - desplegar
+        default: verificar
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-yod-embudo-edge
+  cancel-in-progress: false
+
+jobs:
+  embudo-edge:
+    if: github.ref == 'refs/heads/main'
+    name: Embudo Edge (${{ inputs.modo || 'verificar' }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar código del Worker
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            edge
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Ejecutar pruebas unitarias del Worker
+        working-directory: edge
+        run: node --test tests/worker.test.cjs
+
+      - name: Comprobar vigencia, permisos efectivos e inventario Cloudflare (sin imprimir secretos)
+        id: cf_check
+        working-directory: edge
+        env:
+          MODO: ${{ inputs.modo || 'verificar' }}
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CF_ACCOUNT_ID }}
+          PORTERO_URL_SECRET: ${{ secrets.PORTERO_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+
+          if [ -z "${CF_TOKEN}" ]; then
+            echo "::error::Falta CLOUDFLARE_API_TOKEN / CF_API_TOKEN en GitHub Actions."
+            exit 1
+          fi
+          if [ -z "${CF_ACCOUNT}" ]; then
+            echo "::error::Falta CLOUDFLARE_ACCOUNT_ID / CF_ACCOUNT_ID en GitHub Actions."
+            exit 1
+          fi
+
+          HTTP_BODY_FILE="$(mktemp)"
+          trap 'rm -f "${HTTP_BODY_FILE}"' EXIT
+
+          check_cf_endpoint() {
+            local label="$1"
+            local url="$2"
+            local require_active="$3"
+            local strict="$4"
+            local http_code
+            http_code="$(curl -sS -o "${HTTP_BODY_FILE}" -w "%{http_code}" \
+              -H "Authorization: Bearer ${CF_TOKEN}" \
+              -H "Content-Type: application/json" \
+              "${url}")"
+
+            node -e '
+              const fs = require("fs");
+              const [file, label, requireActive, strict, httpCode] = process.argv.slice(1);
+              let data = null;
+              try { data = JSON.parse(fs.readFileSync(file, "utf8")); } catch (_) {}
+              const okHttp = httpCode === "200";
+              const okSuccess = Boolean(data && data.success === true);
+              const okActive = requireActive !== "true" || Boolean(data && data.result && data.result.status === "active");
+              const ok = okHttp && okSuccess && okActive;
+              const summary = process.env.GITHUB_STEP_SUMMARY;
+              let detail = ok ? "OK" : `RECHAZADO (HTTP ${httpCode})`;
+              if (ok && label === "workers/scripts" && Array.isArray(data.result)) {
+                const names = data.result.map((s) => s.id).filter(Boolean);
+                detail = `OK (${names.length} workers: ${names.slice(0, 10).join(", ") || "ninguno"})`;
+              }
+              if (ok && label === "storage/kv/namespaces" && Array.isArray(data.result)) {
+                const titles = data.result.map((n) => n.title).filter(Boolean);
+                detail = `OK (${titles.length} namespaces KV: ${titles.slice(0, 10).join(", ") || "ninguno"})`;
+              }
+              console.log(`Cloudflare [${label}]: ${detail}`);
+              if (summary) {
+                fs.appendFileSync(summary, `- **${label}:** ${detail}\n`);
+              }
+              if (!ok && strict === "true") {
+                console.error(`::error::Fallo de verificación Cloudflare en ${label} (HTTP ${httpCode}).`);
+                process.exit(1);
+              }
+            ' "${HTTP_BODY_FILE}" "${label}" "${require_active}" "${strict}" "${http_code}"
+          }
+
+          echo "### Embudo Edge · Verificación Cloudflare (\`${MODO}\`)" >> "$GITHUB_STEP_SUMMARY"
+          STRICT="false"
+          if [ "${MODO}" = "desplegar" ]; then
+            STRICT="true"
+          fi
+
+          check_cf_endpoint "tokens/verify" "https://api.cloudflare.com/client/v4/user/tokens/verify" "true" "${STRICT}"
+          check_cf_endpoint "workers/scripts" "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/workers/scripts" "false" "${STRICT}"
+          check_cf_endpoint "storage/kv/namespaces" "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/storage/kv/namespaces" "false" "${STRICT}"
+
+          if grep -q "REEMPLAZAR_CON_ID_KV_EMBUDO" wrangler.toml; then
+            echo "- **wrangler.toml (EMBUDO_KV):** pendiente sustituir ID real de namespace KV" >> "$GITHUB_STEP_SUMMARY"
+            if [ "${MODO}" = "desplegar" ]; then
+              echo "::error::Reemplaza REEMPLAZAR_CON_ID_KV_EMBUDO en edge/wrangler.toml con el ID real de EMBUDO_KV antes de desplegar."
+              exit 1
+            fi
+          else
+            echo "- **wrangler.toml (EMBUDO_KV):** ID configurado" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          if grep -q "REEMPLAZAR_CON_URL_PORTERO" wrangler.toml && [ -z "${PORTERO_URL_SECRET}" ]; then
+            echo "- **wrangler.toml (PORTERO_URL):** pendiente" >> "$GITHUB_STEP_SUMMARY"
+            if [ "${MODO}" = "desplegar" ]; then
+              echo "::error::Falta PORTERO_URL antes de desplegar."
+              exit 1
+            fi
+          else
+            echo "- **wrangler.toml (PORTERO_URL):** configurado" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Desplegar Worker con Wrangler
+        if: inputs.modo == 'desplegar'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CF_ACCOUNT_ID }}
+          workingDirectory: edge
+          command: deploy

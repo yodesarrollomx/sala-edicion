@@ -1,0 +1,146 @@
+# Sala · Autopublicador programado IG/FB (Yo Desarrollo)
+#
+# Nace en modo seguro:
+#   · NUNCA se dispara en `push` ni en `pull_request`.
+#   · En ejecución manual (`workflow_dispatch`), el modo por defecto es `dry-run` (0 POST).
+#     Por defecto `dry-run` también evalúa la ventana horaria Hermosillo; opcionalmente permite
+#     `ignorar_hora: true` (`--ignore-hour`) SÓLO en `dry-run` para ensayar fuera de horario.
+#   · En horario (`schedule`), corre de 09:25 a 16:25 Hermosillo (UTC-7 fijo todo el año) y sólo
+#     publica si TODAS las guardas pasan:
+#       1) REGLAS.autopublicar_activo == 1 en el Sheet de la Sala;
+#       2) YOD_META_TOKEN tiene `instagram_content_publish` y `pages_manage_posts` granted;
+#       3) La hora local Hermosillo es >= REGLAS.autopublicar_hora_min_hmo (default 9);
+#       4) El día actual en Hermosillo (UTC-7) corresponde al plan y `arranque`;
+#       5) No existe ya una publicación registrada hoy en PRODUCCION (`ya_publico_hoy`);
+#       6) La pieza tiene marca `✓ Va` con el mismo `paquete.sello` y sin `cambio:*` vivo.
+#   · Para Facebook, deriva en memoria el Page Access Token desde el System User Token y lo
+#     enmascara de inmediato (`::add-mask::` + `scrub_secrets()`).
+#   · Nunca imprime secretos; el script enmascara y redacta tokens y claves antes de salir.
+name: Sala · Autopublicar IG/FB
+run-name: Autopublicar · ${{ github.event_name == 'workflow_dispatch' && inputs.modo || 'cron-horario' }}
+
+on:
+  schedule:
+    - cron: '25 16-23 * * *'   # 09:25–16:25 Hermosillo (UTC-7 fijo todo el año); nunca publica de madrugada
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'dry-run (ensayo seguro, por defecto), check-permissions (revisa token Meta) o live (publica si REGLAS.autopublicar_activo == 1)'
+        type: choice
+        options:
+          - dry-run
+          - check-permissions
+          - live
+        default: dry-run
+      ignorar_hora:
+        description: 'Sólo en dry-run: ignora la ventana horaria Hermosillo para ensayar fuera de horario (nunca aplica en live)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sala-autopublicar
+  cancel-in-progress: false
+
+jobs:
+  autopublicar:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Descargar script de nube
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout: |
+            nube
+
+      - name: Configurar Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Ejecutar autopublicador (sin imprimir secretos)
+        id: run_auto
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          MODO_INPUT: ${{ inputs.modo || 'dry-run' }}
+          IGNORAR_HORA_INPUT: ${{ inputs.ignorar_hora || false }}
+          SALA_GAS_EXEC: ${{ secrets.SALA_GAS_EXEC }}
+          SALA_CLAVE_AGENTE: ${{ secrets.SALA_CLAVE_AGENTE }}
+          YOD_META_TOKEN: ${{ secrets.YOD_META_TOKEN }}
+          YOD_IG_USER_ID: ${{ secrets.YOD_IG_USER_ID || vars.YOD_IG_USER_ID }}
+          YOD_FB_PAGE_ID: ${{ secrets.YOD_FB_PAGE_ID || vars.YOD_FB_PAGE_ID }}
+          MEDIOS_PUBLICOS_URL: ${{ vars.MEDIOS_PUBLICOS_URL || 'https://yodesarrollomx.github.io/sala-edicion/datos/medios-publicos.json' }}
+        run: |
+          set -euo pipefail
+          set +x
+
+          ARGS=()
+          if [ "$EVENT_NAME" = "schedule" ]; then
+            # El cron (09:25-16:25 HMO) entra a evaluar; el script bloquea sin POST si
+            # REGLAS.autopublicar_activo != 1 o si la hora HMO < REGLAS.autopublicar_hora_min_hmo.
+            ARGS+=("--live")
+          else
+            case "$MODO_INPUT" in
+              dry-run)
+                ARGS+=("--dry-run")
+                if [ "$IGNORAR_HORA_INPUT" = "true" ]; then
+                  ARGS+=("--ignore-hour")
+                fi
+                ;;
+              check-permissions)
+                ARGS+=("--check-permissions")
+                ;;
+              live)
+                ARGS+=("--live")
+                ;;
+              *)
+                echo "::error::Modo no reconocido: abortando sin publicar"
+                exit 2
+                ;;
+            esac
+          fi
+
+          python3 nube/sala_autopublicar.py "${ARGS[@]}" --receipt-out /tmp/recibo-autopublicar.json
+
+      - name: Resumen del recibo en GitHub Actions
+        if: always()
+        run: |
+          set -euo pipefail
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, pathlib
+          p = pathlib.Path('/tmp/recibo-autopublicar.json')
+          if not p.exists():
+              print('### Autopublicador Meta\n\nNo se generó archivo de recibo.')
+          else:
+              r = json.loads(p.read_text(encoding='utf-8'))
+              print('### Autopublicador Meta · Resumen\n')
+              print(f"- **Modo:** `{r.get('modo', '')}`")
+              print(f"- **Fecha Hermosillo:** `{r.get('fecha_hmo', '')}`")
+              if 'hora_hmo' in r or 'hora_min_hmo' in r:
+                  print(f"- **Ventana horaria HMO:** hora `{r.get('hora_hmo')}` (mínimo `{r.get('hora_min_hmo', 9)}:00`)")
+              print(f"- **Estado:** `{r.get('estado', '')}`")
+              print(f"- **Publicado:** `{r.get('publicado', False)}`")
+              sel = r.get('seleccion')
+              if isinstance(sel, dict) and sel.get('nombre'):
+                  print(f"- **Pieza:** {sel['nombre']} ({sel.get('formato', '')}, {sel.get('imagenes_count', 0)} imagen/es)")
+              perms = r.get('permisos_meta')
+              if isinstance(perms, dict):
+                  missing = perms.get('missing') or []
+                  print(f"- **Permisos Meta:** `{'OK' if perms.get('ok') else 'Faltan: ' + ', '.join(missing)}`")
+              if r.get('error'):
+                  print(f"- **Error (redactado):** `{r['error']}`")
+          PY
+
+      - name: Guardar recibo redactado como artefacto
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: recibo-autopublicar-${{ github.run_id }}
+          path: /tmp/recibo-autopublicar.json
+          if-no-files-found: ignore
+          retention-days: 14
