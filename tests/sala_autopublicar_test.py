@@ -1242,6 +1242,41 @@ class TestHermosilloHourWindow(unittest.TestCase):
             self.assertIn("--dry-run", out["error"])
 
 
+    def test_editorial_title_with_colon_is_not_filtered_as_technical_key(self):
+        titulo_dos_puntos = "En cada familia con terreno hay dos bandos: el del corazón y el de los números"
+        exps = {
+            "expedientes": {
+                "v4:mundo:1": {"ok": True},
+                "salida:plan": {
+                    "v": 1,
+                    "por_semana": 7,
+                    "orden": [titulo_dos_puntos],
+                    "visto": {titulo_dos_puntos: {"m": "va", "sello": "sello-colon"}},
+                },
+                titulo_dos_puntos: _make_piece_exp(
+                    nombre=titulo_dos_puntos,
+                    pid="tira-colon",
+                    slug="dos-bandos",
+                    sello="sello-colon",
+                    orden=1,
+                    imagenes=[{"n": 1, "src": "laminas/terreno-norte/01.jpg"}],
+                ),
+            },
+            "publicadas": [],
+        }
+        piece, reason = auto.select_piece_for_today(
+            exps,
+            {"produccion": []},
+            _make_manifest(),
+            {"autopublicar_activo": "0"},
+            "2026-12-16",
+            now_hmo_hour=10,
+        )
+        self.assertEqual(reason, "ok")
+        self.assertIsNotNone(piece)
+        self.assertEqual(piece["nombre"], titulo_dos_puntos)
+
+
 class TestWorkflowSafety(unittest.TestCase):
     def test_workflow_never_triggers_on_push_and_defaults_to_dry_run(self):
         wf_path = BASE_DIR / ".github" / "workflows" / "sala-autopublicar.yml"

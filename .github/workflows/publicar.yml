@@ -59,6 +59,7 @@ jobs:
       - run: pip install --quiet google-auth requests pillow
       - name: Restaurar caché direccionada por SHA-256 de medios públicos
         id: media_cache
+        continue-on-error: true
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/sala-medios-cache

@@ -760,8 +760,11 @@ class Snapshots:
             cache = directory / entry["sha256"]
             raw = None
             if cache.is_file() and not cache.is_symlink():
-                cached_bytes = cache.read_bytes()
-                if len(cached_bytes) == entry["bytes"] and digest(cached_bytes) == entry["sha256"]:
+                try:
+                    cached_bytes = cache.read_bytes() if cache.stat().st_size == entry["bytes"] else None
+                except OSError:
+                    cached_bytes = None
+                if cached_bytes is not None and len(cached_bytes) == entry["bytes"] and digest(cached_bytes) == entry["sha256"]:
                     raw = cached_bytes
                 else:
                     try:

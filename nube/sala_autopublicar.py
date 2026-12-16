@@ -53,6 +53,7 @@ DIAS: dict[int, list[int]] = {
 
 PLAN_LLAVE = "salida:plan"
 IGNORED_PREFIXES = ("v4:", "salida:")
+_TECH_KEY_RE = re.compile(r"^[a-z0-9_-]+:[a-z0-9._:-]+$")
 
 ISO_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 ID_TIRA_RE = re.compile(r"^[A-Za-z0-9_-][A-Za-z0-9._-]{0,199}$")
@@ -625,7 +626,7 @@ def _extract_live_cambio_ids(raw_exps: dict[str, Any]) -> set[str]:
     except ImportError:
         pass
     for key, reg in raw_exps.items():
-        if not (isinstance(key, str) and ":" in key and not key.startswith(IGNORED_PREFIXES) and isinstance(reg, dict)):
+        if not (isinstance(key, str) and _TECH_KEY_RE.fullmatch(key) and not key.startswith(IGNORED_PREFIXES) and isinstance(reg, dict)):
             continue
         ordenes = reg.get("ordenes")
         if not isinstance(ordenes, list) or not ordenes:
@@ -810,7 +811,7 @@ def select_piece_for_today(
     for nombre, exp in raw_exps.items():
         if not isinstance(nombre, str) or not nombre.strip():
             continue
-        if nombre.startswith(IGNORED_PREFIXES) or ":" in nombre:
+        if nombre.startswith(IGNORED_PREFIXES) or _TECH_KEY_RE.fullmatch(nombre):
             continue
         if not isinstance(exp, dict):
             continue
