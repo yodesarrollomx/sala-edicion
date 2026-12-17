@@ -10,9 +10,8 @@ crons = ["*/5 * * * *"]
 
 [[kv_namespaces]]
 binding = "EMBUDO_KV"
-# Reemplaza este placeholder con el ID real del namespace KV creado en Cloudflare:
-#   npx wrangler kv namespace create EMBUDO_KV
-id = "REEMPLAZAR_CON_ID_KV_EMBUDO"
+# Namespace KV de producción creado en Cloudflare (cuenta direccion@aurumarquitectos.com)
+id = "ef17575963134a85bd2f9fef9f686142"
 
 [vars]
 # Variables públicas (NUNCA coloques aquí llaves, tokens ni URLs secretas de /exec)
@@ -20,6 +19,8 @@ MEDIOS_URL = "https://yodesarrollomx.github.io/sala-edicion/datos/medios-publico
 EMBUDO_JSON_URL = "https://yodesarrollomx.github.io/sala-edicion/datos/embudo.json"
 # URL pública del Portero (puede sobrescribirse con secret `PORTERO_URL` en Cloudflare)
 PORTERO_URL = "https://script.google.com/macros/s/AKfycbwlDDCWWzOWYZsUpBU9uqsQ7aenQ469PF6s6FkNlBFS1_cJSU5njG9oQmuyELy5zlqzFg/exec"
+# URL pública del endpoint CRM aurum-board (recurso=board requiere secret AURUM_BOARD_KEY opcional)
+AURUM_BOARD_GAS = "https://script.google.com/macros/s/AKfycbztAKA7K5QwO6k45PqjixYLNppLypzCpoz2KvNIkML8kciBLZVKKoais8__0DnYuEQQOg/exec"
 
 # Secrets obligatorios en Cloudflare (cargar con `wrangler secret put` o desde el panel):
 #   - SALA_GAS_EXEC       (URL /exec de la Sala de Edición)
