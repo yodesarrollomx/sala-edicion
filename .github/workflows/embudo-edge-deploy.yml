@@ -108,13 +108,45 @@ jobs:
             ' "${HTTP_BODY_FILE}" "${label}" "${require_active}" "${strict}" "${http_code}"
           }
 
+          check_token_verify() {
+            local strict="$1"
+            local http_code
+            local url_used="accounts/tokens/verify"
+            http_code="$(curl -sS -o "${HTTP_BODY_FILE}" -w "%{http_code}" \
+              -H "Authorization: Bearer ${CF_TOKEN}" \
+              -H "Content-Type: application/json" \
+              "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/tokens/verify")"
+            if [ "${http_code}" != "200" ]; then
+              url_used="user/tokens/verify"
+              http_code="$(curl -sS -o "${HTTP_BODY_FILE}" -w "%{http_code}" \
+                -H "Authorization: Bearer ${CF_TOKEN}" \
+                -H "Content-Type: application/json" \
+                "https://api.cloudflare.com/client/v4/user/tokens/verify")"
+            fi
+            node -e '
+              const fs = require("fs");
+              const [file, urlUsed, strict, httpCode] = process.argv.slice(1);
+              let data = null;
+              try { data = JSON.parse(fs.readFileSync(file, "utf8")); } catch (_) {}
+              const ok = httpCode === "200" && Boolean(data && data.success === true) && Boolean(data && data.result && data.result.status === "active");
+              const summary = process.env.GITHUB_STEP_SUMMARY;
+              const detail = ok ? `OK (${urlUsed}, status=active)` : `RECHAZADO (HTTP ${httpCode})`;
+              console.log(`Cloudflare [tokens/verify]: ${detail}`);
+              if (summary) fs.appendFileSync(summary, `- **tokens/verify:** ${detail}\n`);
+              if (!ok && strict === "true") {
+                console.error(`::error::Fallo de verificación Cloudflare en tokens/verify (HTTP ${httpCode}).`);
+                process.exit(1);
+              }
+            ' "${HTTP_BODY_FILE}" "${url_used}" "${strict}" "${http_code}"
+          }
+
           echo "### Embudo Edge · Verificación Cloudflare (\`${MODO}\`)" >> "$GITHUB_STEP_SUMMARY"
           STRICT="false"
           if [ "${MODO}" = "desplegar" ]; then
             STRICT="true"
           fi
 
-          check_cf_endpoint "tokens/verify" "https://api.cloudflare.com/client/v4/user/tokens/verify" "true" "${STRICT}"
+          check_token_verify "${STRICT}"
           check_cf_endpoint "workers/scripts" "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/workers/scripts" "false" "${STRICT}"
           check_cf_endpoint "storage/kv/namespaces" "https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT}/storage/kv/namespaces" "false" "${STRICT}"
 
@@ -146,3 +178,50 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CF_ACCOUNT_ID }}
           workingDirectory: edge
           command: deploy
+
+      - name: Sincronizar secrets de Sala en Cloudflare Worker (sin imprimir valores)
+        if: inputs.modo == 'desplegar'
+        working-directory: edge
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN || secrets.CF_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID || secrets.CF_ACCOUNT_ID }}
+          SALA_GAS_EXEC: ${{ secrets.SALA_GAS_EXEC }}
+          SALA_CLAVE_AGENTE: ${{ secrets.SALA_CLAVE_AGENTE }}
+          AURUM_BOARD_KEY: ${{ secrets.AURUM_BOARD_KEY }}
+          PORTERO_BACKUP_URL: ${{ secrets.PORTERO_BACKUP_URL }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +x
+          put_secret() {
+            local name="$1"
+            local val="${!name:-}"
+            if [ -z "${val}" ]; then
+              echo "- **secret ${name}:** omitido (no definido en GitHub Actions)" >> "$GITHUB_STEP_SUMMARY"
+              return 0
+            fi
+            printf '%s' "${val}" | npx --yes wrangler@3 secret put "${name}" >/dev/null
+            echo "Cloudflare secret [${name}]: actualizado"
+            echo "- **secret ${name}:** sincronizado en Worker" >> "$GITHUB_STEP_SUMMARY"
+          }
+          put_secret "SALA_GAS_EXEC"
+          put_secret "SALA_CLAVE_AGENTE"
+          put_secret "AURUM_BOARD_KEY"
+          put_secret "PORTERO_BACKUP_URL"
+
+      - name: Verificar /health en vivo
+        if: inputs.modo == 'desplegar'
+        shell: bash
+        run: |
+          set -euo pipefail
+          HEALTH_URL="https://yod-embudo-edge.direccion-88c.workers.dev/health"
+          BODY="$(curl -fsSL --max-time 10 "${HEALTH_URL}")"
+          echo "GET ${HEALTH_URL} -> ${BODY}"
+          node -e '
+            const data = JSON.parse(process.argv[1]);
+            if (!data || data.ok !== true || data.service !== "yod-embudo-edge") {
+              console.error("Respuesta inesperada en /health:", data);
+              process.exit(1);
+            }
+          ' "${BODY}"
+          echo "- **/health en vivo:** OK (\`${HEALTH_URL}\`)" >> "$GITHUB_STEP_SUMMARY"
