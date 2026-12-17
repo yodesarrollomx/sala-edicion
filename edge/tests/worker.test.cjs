@@ -40,6 +40,9 @@ function createMemoryKV(initial = {}) {
       const str = typeof value === 'string' ? value : JSON.stringify(value);
       puts.push({ key, value: str });
       store.set(key, str);
+    },
+    async delete(key) {
+      store.delete(key);
     }
   };
 }
@@ -945,4 +948,80 @@ test('[MEDIO-4] POST /accion aplica esquema estricto por acción, fija quien des
   assert.equal('otro_campo_extra' in pExp, false);
   assert.equal(pExp.quien, 'Direccion YOD');
 });
+
+test('caché de sesión SHA-256 en KV acelera /snapshot entre aislados y revocación en POST /accion la purga al instante', async () => {
+  const mod = await loadWorker();
+  mod.clearSessionCache();
+
+  const kv = createMemoryKV({
+    [mod.SNAPSHOT_KEY]: {
+      schema: 1,
+      dia: { fecha: '2026-12-16', propuestas: [] },
+      expedientes: { expedientes: {} },
+      medios: {},
+      embudo: {},
+      marketing: null,
+      auto_ppp: null,
+      updated_at: '2026-12-16T18:00:00.000Z',
+      source_status: {}
+    }
+  });
+  const env = buildBaseEnv(kv);
+  const rawToken = 'tok_kv_cross_isolate_999';
+  let porteroCalls = 0;
+  let revoked = false;
+
+  const fetchImpl = async (url) => {
+    if (String(url).startsWith(env.PORTERO_URL)) {
+      porteroCalls++;
+      if (revoked) return makeJsonResponse({ ok: false, error: 'revocado' }, 200);
+      return makeJsonResponse({ ok: true, rol: 'admin', boards: '*', actor: 'Alejandro' }, 200);
+    }
+    return makeJsonResponse({ ok: true }, 200);
+  };
+
+  // 1. Primer GET /snapshot valida contra Portero y guarda sólo huella SHA-256 en KV
+  const r1 = await mod.handleRequest(
+    new Request('https://edge.test/snapshot', { headers: { Authorization: `Bearer ${rawToken}` } }),
+    env,
+    createMockCtx(),
+    { fetchImpl }
+  );
+  assert.equal(r1.status, 200);
+  assert.equal(porteroCalls, 1);
+
+  const hash = await mod.sha256Hex(rawToken);
+  const kvKey = `${mod.SESSION_KV_PREFIX}${hash}`;
+  assert.ok(kv.store.has(kvKey));
+  assert.ok(!kv.store.get(kvKey).includes(rawToken), 'KV no debe almacenar token en claro');
+  assert.ok(!kv.store.get(kvKey).includes('upstreamToken'), 'KV no debe almacenar upstreamToken');
+
+  // 2. Simular otro aislado frío (memoria limpia) -> sirve directo desde KV sin llamar Portero
+  mod.clearSessionCache();
+  const r2 = await mod.handleRequest(
+    new Request('https://edge.test/snapshot', { headers: { Authorization: `Bearer ${rawToken}` } }),
+    env,
+    createMockCtx(),
+    { fetchImpl }
+  );
+  assert.equal(r2.status, 200);
+  assert.equal(porteroCalls, 1, 'Segundo aislado debe reutilizar sesión SHA-256 en KV sin volver a Portero');
+
+  // 3. Si el token es revocado, POST /accion revalida en vivo (bypassCache) y purga KV + memoria
+  revoked = true;
+  const r3 = await mod.handleRequest(
+    new Request('https://edge.test/accion', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${rawToken}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ accion: 'decidir', pieza: 'p1', decision: 'va' })
+    }),
+    env,
+    createMockCtx(),
+    { fetchImpl }
+  );
+  assert.equal(r3.status, 401);
+  assert.equal(porteroCalls, 2);
+  assert.equal(kv.store.has(kvKey), false, 'Revocación debe purgar la entrada SHA-256 de KV');
+});
+
 
