@@ -116,7 +116,7 @@ test('GET /health responde 200 con metadatos del servicio', async () => {
   assert.deepEqual(body, {
     ok: true,
     service: 'yod-embudo-edge',
-    version: '1.0.0'
+    version: '1.1.0'
   });
 });
 
@@ -444,7 +444,7 @@ test('POST /accion bloquea solo-lectura (403), bloquea acciones desconocidas (40
     }
     if (u === env.SALA_GAS_EXEC && init.method === 'POST') {
       capturedPostBody = JSON.parse(init.body);
-      return makeJsonResponse({ ok: true, guardado: true });
+      return makeJsonResponse({ ok: true, guardado: '2026-12-16T09:15:00' });
     }
     if (u.startsWith(env.SALA_GAS_EXEC) && u.includes('recurso=dia')) {
       refreshedUrls.push('dia');
@@ -724,7 +724,7 @@ test('[ALTO-2] GET /snapshot seguido inmediatamente de POST /accion sin limpiar 
     }
     if (u === env.SALA_GAS_EXEC && init.method === 'POST') {
       capturedPostBody = JSON.parse(init.body);
-      return makeJsonResponse({ ok: true, guardado: true });
+      return makeJsonResponse({ ok: true, guardado: '2026-12-16T09:15:00' });
     }
     if (u.startsWith(env.SALA_GAS_EXEC) && u.includes('recurso=dia')) {
       return makeJsonResponse({ fecha: '2026-12-16', propuestas: [{ id: 'p-1' }] });
@@ -815,7 +815,8 @@ test('[MEDIO-4] POST /accion aplica esquema estricto por acción, fija quien des
     }
     if (u === env.SALA_GAS_EXEC && init.method === 'POST') {
       sentPayloads.push(JSON.parse(init.body));
-      return makeJsonResponse({ ok: true });
+      return makeJsonResponse(sentPayloads.at(-1).accion === 'decidir'
+        ? { ok: true, guardado: '2026-12-16T09:15:00' } : { ok: true });
     }
     if (u.includes('recurso=dia')) return makeJsonResponse({ propuestas: [] });
     if (u.includes('recurso=expedientes')) return makeJsonResponse({ ok: true, expedientes: {} });
@@ -1027,3 +1028,194 @@ test('caché de sesión SHA-256 en KV acelera /snapshot entre aislados y revocac
 });
 
 
+
+const decision1044 = {
+  accion: 'decidir', fecha: '2026-12-16', envio_id: 'ep-1044',
+  propuestas: { 'p-1': { laminas: ['', 'si'] } }
+};
+
+async function probarAccion1044(payload, responder) {
+  const mod = await loadWorker();
+  const env = buildBaseEnv();
+  const ctx = createMockCtx();
+  let enviados = 0;
+  const fetchImpl = async (url, init) => {
+    if (url.startsWith(env.PORTERO_URL)) return makeJsonResponse({ ok: true, rol: 'editor', boards: 'MK' });
+    if (url === env.SALA_GAS_EXEC && init.method === 'POST') {
+      enviados++;
+      return responder();
+    }
+    if (url.includes('recurso=dia')) return makeJsonResponse(samplePayloads().dia);
+    if (url.includes('recurso=expedientes')) return makeJsonResponse(samplePayloads().expedientes);
+    throw Error('fuera del contrato');
+  };
+  const res = await mod.handleRequest(new Request('https://edge.test/accion', {
+    method: 'POST', headers: { Authorization: 'Bearer prueba1044' }, body: JSON.stringify(payload)
+  }), env, ctx, { fetchImpl, nowIso: '2026-12-16T20:00:00Z' });
+  await ctx.flush();
+  return { status: res.status, body: await res.json(), enviados, refrescos: ctx.promises.length };
+}
+
+test('1044 · Una respuesta ambigua nunca acredita una decisión ni repite el POST', async () => {
+  const guardado = '2026-12-16T13:00:00';
+  const casos = [
+    () => new Response(null, { status: 204 }),
+    () => new Response(''),
+    () => new Response('<html>Inicia sesión</html>'),
+    () => new Response('{"ok":true'),
+    () => { throw new DOMException('demora', 'AbortError'); },
+    () => { throw new TypeError('transporte'); },
+    () => makeJsonResponse({ ok: true, guardado }, 503),
+    () => makeJsonResponse({ ok: true, guardado }, 202),
+    () => makeJsonResponse({ ok: true, guardado }, 206),
+    ...[null, [], false, {}, { ok: false }, { ok: 'true', guardado }, { ok: true },
+      { ok: true, guardado: '' }, { ok: true, guardado: false }, { ok: true, guardado: 'ayer' }, { ok: true, guardado: '1' },
+      { ok: true, guardado, error: 'fallo' }, { ok: true, guardado, envio_id: 'otro' },
+      { ok: true, guardado, accion: 'produccion' }].map(value => () => makeJsonResponse(value))
+  ];
+  for (const responder of casos) {
+    const r = await probarAccion1044(decision1044, responder);
+    assert.equal(r.status, 502);
+    assert.equal(r.body.ok, false);
+    assert.equal(r.body.incierto, true);
+    assert.equal(r.body.accion, 'decidir');
+    assert.equal('upstream' in r.body, false);
+    assert.equal(r.enviados, 1);
+    assert.equal(r.refrescos, 0);
+  }
+});
+
+test('1044 · Respeta el sello del GAS, la deduplicación y el ID sólo si lo devuelve', async () => {
+  for (const esperado of [
+    { ok: true, guardado: '2026-12-16T13:00:00' },
+    { ok: true, guardado: 'Wed Dec 16 2026 13:00:00 GMT-0700', repetido: true, envio_id: 'ep-1044' },
+    { ok: true, guardado: 'Wed Dec 16 2026 13:00:00 GMT-0700 (Mountain Standard Time)', repetido: true },
+    { ok: true, guardado: '2026-12-16 13:00:00', repetido: true }
+  ]) {
+    const r = await probarAccion1044(decision1044,
+      () => makeJsonResponse({ ...esperado, clave_nueva: 'no_reenviar' }));
+    assert.equal(r.status, 200);
+    assert.equal(r.body.ok, true);
+    assert.deepEqual(r.body.upstream, esperado);
+    assert.equal(r.enviados, 1);
+    assert.equal(r.refrescos, 1);
+  }
+  const largo = { ...decision1044, envio_id: 'x'.repeat(81) };
+  const rechazado = await probarAccion1044(largo, () => assert.fail('ID truncado'));
+  assert.equal(rechazado.status, 400);
+  assert.equal(rechazado.enviados, 0);
+});
+
+test('1044 · produccion y expediente admiten el ok explícito de GAS sin sello, nunca un 200 vacío', async () => {
+  for (const payload of [
+    { accion: 'produccion', pieza: 'p-1', estado: 'publicada' },
+    { accion: 'expediente', pieza: 'salida:plan', expediente: { visto: {} } }
+  ]) {
+    const r = await probarAccion1044(payload, () => makeJsonResponse({ ok: true }));
+    assert.equal(r.status, 200);
+    assert.equal(r.body.accion, payload.accion);
+    assert.deepEqual(r.body.upstream, { ok: true });
+    const vacio = await probarAccion1044(payload, () => new Response(''));
+    assert.equal(vacio.status, 502);
+    assert.equal(vacio.body.incierto, true);
+    assert.equal(vacio.enviados, 1);
+    assert.equal(vacio.refrescos, 0);
+  }
+});
+
+test('1044 · Un dato incompleto no reemplaza el último valor ni inventa una hora de origen', async () => {
+  const mod = await loadWorker();
+  const raw = samplePayloads();
+  const env = buildBaseEnv();
+  const previo = { ...mod.createEmptySnapshot(), medios: raw.medios, expedientes: raw.expedientes,
+    dia: raw.dia, marketing: raw.board, embudo: raw.embudo, updated_at: '2026-12-16T16:01:00Z',
+    source_status: { marketing: { status: 'ok', updated_at: '2026-12-16T15:00:00Z' } } };
+  await env.EMBUDO_KV.put(mod.SNAPSHOT_KEY, JSON.stringify(previo));
+  const nowIso = '2026-12-16T16:05:00Z';
+  const snap = await mod.refreshSnapshot(env, { nowIso, fetchImpl: async url => {
+    if (url.includes('recurso=dia')) return makeJsonResponse({ fecha: '2026-12-15', propuestas: [] });
+    if (url.startsWith(env.AURUM_BOARD_GAS)) return makeJsonResponse({ ok: false, kpis: { leads: 0 } });
+    return makeJsonResponse({ ok: true });
+  } });
+  for (const name of mod.ALL_SOURCES) {
+    const state = snap.source_status[name];
+    assert.equal(state.status, 'stale');
+    assert.equal(state.checked_at, nowIso);
+    assert.equal(state.updated_at, name === 'marketing' ? '2026-12-16T15:00:00Z' : null);
+    assert.deepEqual(snap[name], previo[name]);
+  }
+  assert.equal(snap.updated_at, previo.updated_at);
+});
+
+test('1044 · La medianoche de Hermosillo vence el día en KV sin cambiar fechas de la publicación', async () => {
+  const mod = await loadWorker();
+  const env = buildBaseEnv();
+  const stamp = '2026-12-17T06:58:00Z';
+  const generado = '2026-09-15 08:35';
+  const vigente = { status: 'ok', updated_at: stamp, checked_at: stamp };
+  const previo = { ...mod.createEmptySnapshot(), updated_at: stamp, dia: samplePayloads().dia,
+    embudo: { generado, catalogo: [] }, source_status: { dia: vigente, embudo: vigente } };
+  await env.EMBUDO_KV.put(mod.SNAPSHOT_KEY, JSON.stringify(previo));
+  for (const [nowIso, esperado] of [['2026-12-17T06:59:59Z', 'ok'], ['2026-12-17T07:00:00Z', 'stale']]) {
+    const res = await mod.handleRequest(new Request('https://edge.test/snapshot', {
+      headers: { Authorization: 'Bearer lectura1044' }
+    }), env, createMockCtx(), { nowIso, fetchImpl: async () => makeJsonResponse({ ok: true, rol: 'admin' }) });
+    const snap = await res.json();
+    assert.equal(snap.source_status.dia.status, esperado);
+    assert.equal(snap.source_status.dia.updated_at, stamp);
+    assert.equal(snap.embudo.generado, generado);
+    assert.equal(snap.source_status.embudo.updated_at, stamp);
+  }
+  assert.deepEqual(await env.EMBUDO_KV.get(mod.SNAPSHOT_KEY, 'json'), previo);
+});
+
+test('1044 · Pasados tres ciclos se conserva el dato, pero el estado deja de anunciarlo como reciente', async () => {
+  const mod = await loadWorker();
+  const env = buildBaseEnv();
+  const stamp = '2026-12-16T20:00:00Z';
+  const otra = '2026-12-16T20:14:00Z';
+  const anterior = { ...mod.createEmptySnapshot(), updated_at: otra,
+    dia: samplePayloads().dia, marketing: samplePayloads().board, medios: samplePayloads().medios,
+    source_status: {
+      dia: { status: 'ok', updated_at: stamp, checked_at: stamp },
+      marketing: { status: 'ok', updated_at: otra, checked_at: otra },
+      medios: { status: 'stale', updated_at: stamp, checked_at: otra, error: 'timeout' }
+    } };
+  await env.EMBUDO_KV.put(mod.SNAPSHOT_KEY, JSON.stringify(anterior));
+  for (const [nowIso, estado] of [['2026-12-16T20:15:00Z', 'ok'], ['2026-12-16T20:15:01Z', 'stale']]) {
+    const resp = await mod.handleRequest(new Request('https://edge.test/snapshot', {
+      headers: { Authorization: 'Bearer prueba-ciclos', Origin: 'https://yod-portal.pages.dev' }
+    }), env, createMockCtx(), { nowIso, fetchImpl: async () => makeJsonResponse({ ok: true, rol: 'editor', boards: 'MK' }) });
+    assert.equal(resp.status, 200);
+    assert.equal(resp.headers.get('cache-control'), 'no-store');
+    assert.equal(resp.headers.get('access-control-allow-origin'), 'https://yod-portal.pages.dev');
+    const snap = await resp.json();
+    assert.equal(snap.source_status.dia.status, estado);
+    if (estado === 'stale') assert.equal(snap.source_status.dia.error, 'lectura_vencida');
+    assert.deepEqual(snap.dia, anterior.dia);
+    assert.equal(snap.source_status.dia.updated_at, stamp);
+    assert.equal(snap.source_status.dia.checked_at, stamp);
+    assert.deepEqual(snap.source_status.marketing, anterior.source_status.marketing);
+    assert.deepEqual(snap.source_status.medios, anterior.source_status.medios);
+  }
+  assert.deepEqual(await env.EMBUDO_KV.get(mod.SNAPSHOT_KEY, 'json'), anterior);
+});
+
+test('1044 · La renovación de la identidad de GAS no se comparte desde KV ni en una foto nueva', async () => {
+  const mod = await loadWorker();
+  const env = buildBaseEnv();
+  const stamp = '2026-12-16T20:00:00Z';
+  const original = samplePayloads().dia;
+  const dia = { ...original, clave_nueva: 'solo-para-el-llamante', aviso_llave: 'privado', clave: 'privado', token: 'privado' };
+  const anterior = { ...mod.createEmptySnapshot(), dia, source_status: { dia: { status: 'ok', updated_at: stamp } } };
+  await env.EMBUDO_KV.put(mod.SNAPSHOT_KEY, JSON.stringify(anterior));
+  const resp = await mod.handleRequest(new Request('https://edge.test/snapshot', {
+    headers: { Authorization: 'Bearer prueba-rotacion' }
+  }), env, createMockCtx(), { nowIso: stamp, fetchImpl: async () => makeJsonResponse({ ok: true, rol: 'admin' }) });
+  assert.equal(resp.status, 200);
+  assert.deepEqual((await resp.json()).dia, original);
+  const nuevo = await mod.refreshSnapshot(env, { nowIso: stamp, onlySources: ['dia'], fetchImpl: async () => makeJsonResponse(dia) });
+  assert.deepEqual(nuevo.dia, original);
+  assert.deepEqual((await env.EMBUDO_KV.get(mod.SNAPSHOT_KEY, 'json')).dia, original);
+  assert.equal(dia.clave_nueva, 'solo-para-el-llamante');
+});
