@@ -45,7 +45,8 @@ export const ALL_SOURCES = Object.freeze([
 export const DEFAULT_MEDIOS_URL = 'https://yodesarrollomx.github.io/sala-edicion/datos/medios-publicos.json';
 export const DEFAULT_EMBUDO_JSON_URL = 'https://yodesarrollomx.github.io/sala-edicion/datos/embudo.json';
 
-export const SESSION_CACHE_TTL_MS = 60 * 1000;
+export const SESSION_CACHE_TTL_MS = 15 * 60 * 1000;
+export const SESSION_KV_PREFIX = 'session:sha256:';
 export const SESSION_CACHE_MAX_ENTRIES = 256;
 export const PORTERO_TIMEOUT_MS = 12 * 1000;
 export const SOURCE_TIMEOUT_MS = 20 * 1000;
@@ -398,6 +399,8 @@ export async function validatePorteroSession(token, env, opts = {}) {
   }
 
   const tokenHash = await sha256Hex(token);
+  const kv = env && env.EMBUDO_KV;
+  const sessionKvKey = `${SESSION_KV_PREFIX}${tokenHash}`;
 
   if (!opts.bypassCache) {
     const cached = sessionCache.get(tokenHash);
@@ -415,6 +418,25 @@ export async function validatePorteroSession(token, env, opts = {}) {
     }
     if (cached) {
       sessionCache.delete(tokenHash);
+    }
+    if (kv && typeof kv.get === 'function') {
+      try {
+        const kvCached = await kv.get(sessionKvKey, 'json');
+        if (isPlainObject(kvCached) && kvCached.ok === true && typeof kvCached.expiresAt === 'number' && nowMs < kvCached.expiresAt) {
+          pruneSessionCache(nowMs);
+          sessionCache.set(tokenHash, kvCached);
+          return {
+            valid: true,
+            cached: true,
+            tokenHash,
+            session: kvCached,
+            actor: kvCached.actor || kvCached.rol,
+            user: kvCached.user || kvCached.rol,
+            rol: kvCached.rol,
+            upstreamToken: null
+          };
+        }
+      } catch (_ekv) {}
     }
   }
 
@@ -452,8 +474,11 @@ export async function validatePorteroSession(token, env, opts = {}) {
 
   const payload = resp.json;
   if (!isPlainObject(payload) || payload.ok !== true) {
-    // Si el token fue revocado/rechazado en vivo, purgar cualquier entrada previa en caché.
+    // Si el token fue revocado/rechazado en vivo, purgar cualquier entrada previa en memoria y KV.
     sessionCache.delete(tokenHash);
+    if (kv && typeof kv.delete === 'function') {
+      try { await kv.delete(sessionKvKey); } catch (_ed) {}
+    }
     return { valid: false, status: 401, error: 'sesion_invalida' };
   }
 
@@ -477,6 +502,12 @@ export async function validatePorteroSession(token, env, opts = {}) {
 
   pruneSessionCache(nowMs);
   sessionCache.set(tokenHash, session);
+  if (kv && typeof kv.put === 'function') {
+    const ttlSec = Math.max(60, Math.ceil(ttlMs / 1000));
+    try {
+      await kv.put(sessionKvKey, JSON.stringify(session), { expirationTtl: ttlSec });
+    } catch (_ep) {}
+  }
 
   return {
     valid: true,

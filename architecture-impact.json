@@ -1,7 +1,7 @@
 {
   "model_revision": "2026-12-16.sala-auto.1",
   "proposal_id": "CHG-SALA-AUTO-20261216",
-  "summary": "Activación de despliegue del Worker Cloudflare Embudo Edge bajo CHG-SALA-AUTO-20261216: sustituye el ID real del namespace EMBUDO_KV (ef17575963134a85bd2f9fef9f686142) y AURUM_BOARD_GAS público en edge/wrangler.toml, y ajusta .github/workflows/embudo-edge-deploy.yml para verificar Account API Tokens (/accounts/{id}/tokens/verify), sincronizar secrets de Sala vía stdin a Wrangler sin imprimir valores y validar GET /health en vivo tras desplegar.",
+  "summary": "Acelerar GET /snapshot entre aislados de Cloudflare bajo CHG-SALA-AUTO-20261216 guardando únicamente el veredicto de sesión indexado por SHA-256 en EMBUDO_KV (TTL 15 min, sin token en claro ni upstreamToken) mientras POST /accion sigue revalidando en vivo contra Portero (bypassCache: true) y purgando memoria + KV en cualquier revocación.",
   "components": [
     "SYS-SALA",
     "GAS-SALA",
