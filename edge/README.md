@@ -3,7 +3,7 @@
 Capa rápida en Cloudflare Workers para `#/embudo` de YOD OS:
 
 - **Lectura rápida (`GET /snapshot`):** entrega en milisegundos desde Cloudflare KV la foto unificada (`dia`, `expedientes`, `medios`, `embudo`, `marketing`, `auto_ppp`, `updated_at`, `source_status`).
-- **Seguridad fail-closed:** exige token por cabecera `Authorization: Bearer`, valida sesión en el Portero (`rol = admin` o tablero `*` / `MK`) y aplica CORS estricto sólo para `https://yodesarrollomx.github.io` y `https://tableros.yodesarrollo.mx`. Nunca guarda tokens en claro en KV.
+- **Seguridad fail-closed:** exige token por cabecera `Authorization: Bearer`, valida sesión en el Portero (`rol = admin` o tablero `*` / `MK`) y aplica CORS estricto sólo para `https://yodesarrollomx.github.io`, `https://tableros.yodesarrollo.mx` y `https://yod-portal.pages.dev`. Nunca guarda tokens en claro en KV.
 - **Acciones protegidas (`POST /accion`):** revalida siempre en vivo contra el Portero, aplica esquema explícito de campos por acción (`decidir`, `produccion`, `expediente` limitado a `pieza = 'salida:plan'`), fija `quien` desde la identidad del Portero, rechaza `vista`/`lector` con HTTP 403 y actualiza KV en segundo plano al terminar.
 - **Refresco automático cada 5 minutos (`scheduled`):** aplica la regla **«No contestó nunca es no hay nada»** — si Google falla o tarda, conserva el último dato bueno sin pisarlo con ceros ni listas vacías.
 

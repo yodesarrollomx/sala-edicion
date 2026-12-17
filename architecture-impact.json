@@ -1,7 +1,7 @@
 {
   "model_revision": "2026-12-16.sala-auto.1",
   "proposal_id": "CHG-SALA-AUTO-20261216",
-  "summary": "Acelerar GET /snapshot entre aislados de Cloudflare bajo CHG-SALA-AUTO-20261216 guardando únicamente el veredicto de sesión indexado por SHA-256 en EMBUDO_KV (TTL 15 min, sin token en claro ni upstreamToken) mientras POST /accion sigue revalidando en vivo contra Portero (bypassCache: true) y purgando memoria + KV en cualquier revocación.",
+  "summary": "Permitir el espejo oficial de Cloudflare Pages (https://yod-portal.pages.dev) en ALLOWED_ORIGINS de yod-embudo-edge bajo CHG-SALA-AUTO-20261216 manteniendo CORS estricto y pruebas negativas.",
   "components": [
     "SYS-SALA",
     "GAS-SALA",
