@@ -120,11 +120,11 @@ test('GET /health responde 200 con metadatos del servicio', async () => {
   });
 });
 
-test('CORS estricto: permite sólo los 2 orígenes oficiales y rechaza otros sin reflejarlos', async () => {
+test('CORS estricto: permite sólo los 3 orígenes oficiales y rechaza otros sin reflejarlos', async () => {
   const mod = await loadWorker();
   mod.clearSessionCache();
 
-  for (const allowed of ['https://yodesarrollomx.github.io', 'https://tableros.yodesarrollo.mx']) {
+  for (const allowed of ['https://yodesarrollomx.github.io', 'https://tableros.yodesarrollo.mx', 'https://yod-portal.pages.dev']) {
     const preflight = new Request('https://edge.test/snapshot', {
       method: 'OPTIONS',
       headers: { Origin: allowed }
@@ -147,7 +147,9 @@ test('CORS estricto: permite sólo los 2 orígenes oficiales y rechaza otros sin
     'https://evil.example.com',
     'https://yodesarrollomx.github.io.evil.com',
     'http://yodesarrollomx.github.io',
-    'https://tableros.yodesarrollo.mx.attacker.test'
+    'https://tableros.yodesarrollo.mx.attacker.test',
+    'https://yod-portal.pages.dev.evil.com',
+    'https://evil-yod-portal.pages.dev'
   ];
 
   for (const bad of badOrigins) {

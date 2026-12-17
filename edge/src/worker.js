@@ -8,7 +8,7 @@
  *  - scheduled()     -> Cron Trigger cada 5 min con regla «No contestó nunca es no hay nada»
  *
  * Reglas de seguridad:
- *  - CORS estricto: sólo https://yodesarrollomx.github.io y https://tableros.yodesarrollo.mx.
+ *  - CORS estricto: sólo https://yodesarrollomx.github.io, https://tableros.yodesarrollo.mx y https://yod-portal.pages.dev.
  *  - Fail-closed contra Portero (?recurso=canje&t=...).
  *  - Nunca guarda tokens en claro en KV ni en caché de memoria (sólo huella SHA-256).
  *  - Nunca sobrescribe datos buenos previos con [], 0 o null si una fuente falla.
@@ -20,7 +20,8 @@ export const SNAPSHOT_KEY = 'snapshot:embudo:v1';
 
 export const ALLOWED_ORIGINS = Object.freeze([
   'https://yodesarrollomx.github.io',
-  'https://tableros.yodesarrollo.mx'
+  'https://tableros.yodesarrollo.mx',
+  'https://yod-portal.pages.dev'
 ]);
 
 export const ALLOWED_ACTIONS = Object.freeze([
