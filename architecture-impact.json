@@ -1,7 +1,7 @@
 {
   "model_revision": "2026-12-16.sala-auto.1",
   "proposal_id": "CHG-SALA-AUTO-20261216",
-  "summary": "Tres entregas auditadas para automatizar el Embudo comercial en sala-edicion: (1) Destrabar Publicar la Sala y Semáforo de la Sala agregando reintentos acotados con backoff/Retry-After en anonymous_media() y caché opcional direccionada por SHA-256 (SALA_MEDIA_CACHE_DIR + actions/cache) en nube/snapshots_online.py, manteniendo verificación viva de releases inmutables e integridad SHA-256; (2) Integrar el autopublicador seguro IG/FB en modo dry-run por defecto (nube/sala_autopublicar.py, .github/workflows/sala-autopublicar.yml, tests/sala_autopublicar_test.py) delegando órdenes de cambio a sala_cambios.leer(); (3) Alojar la capa Cloudflare Worker Edge (edge/ + .github/workflows/embudo-edge-deploy.yml en modo verificar por defecto).",
+  "summary": "Activación de despliegue del Worker Cloudflare Embudo Edge bajo CHG-SALA-AUTO-20261216: sustituye el ID real del namespace EMBUDO_KV (ef17575963134a85bd2f9fef9f686142) y AURUM_BOARD_GAS público en edge/wrangler.toml, y ajusta .github/workflows/embudo-edge-deploy.yml para verificar Account API Tokens (/accounts/{id}/tokens/verify), sincronizar secrets de Sala vía stdin a Wrangler sin imprimir valores y validar GET /health en vivo tras desplegar.",
   "components": [
     "SYS-SALA",
     "GAS-SALA",
