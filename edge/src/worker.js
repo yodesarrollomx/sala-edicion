@@ -15,7 +15,9 @@
  */
 
 export const SERVICE_NAME = 'yod-embudo-edge';
-export const SERVICE_VERSION = '1.0.0';
+export const SERVICE_VERSION = '1.1.0';
+// Tres ciclos del cron de cinco minutos sin una lectura válida en la fuente.
+const SOURCE_MAX_AGE_MS = 15 * 60 * 1000;
 export const SNAPSHOT_KEY = 'snapshot:embudo:v1';
 
 export const ALLOWED_ORIGINS = Object.freeze([
@@ -212,16 +214,20 @@ export function validateSourcePayload(sourceName, data) {
   if (!isPlainObject(data)) {
     return { ok: false, error: 'respuesta_no_objeto' };
   }
-  if (data.error) {
-    return { ok: false, error: String(data.error) };
+  if (data.error || data.ok === false) {
+    return { ok: false, error: String(data.error || 'fuente_rechazada') };
   }
   switch (sourceName) {
     case 'medios':
-      if ('entries' in data && !isPlainObject(data.entries)) {
+      if (!isPlainObject(data.entries)) {
         return { ok: false, error: 'medios_entries_invalido' };
       }
       return { ok: true };
     case 'embudo':
+      if (!Array.isArray(data.catalogo) && !Array.isArray(data.aprendizaje) &&
+          !Number.isFinite(data.piezas_publicadas)) {
+        return { ok: false, error: 'embudo_incompleto' };
+      }
       return { ok: true };
     case 'dia':
       if (!Array.isArray(data.propuestas)) {
@@ -232,12 +238,12 @@ export function validateSourcePayload(sourceName, data) {
       if ('expedientes' in data && !isPlainObject(data.expedientes)) {
         return { ok: false, error: 'expedientes_formato_invalido' };
       }
-      if (!('expedientes' in data) && data.ok !== true) {
+      if (!('expedientes' in data)) {
         return { ok: false, error: 'expedientes_incompleto' };
       }
       return { ok: true };
     case 'marketing':
-      if (!isPlainObject(data.kpis)) {
+      if (!hasGoodData(data.kpis)) {
         return { ok: false, error: 'marketing_sin_kpis' };
       }
       return { ok: true };
@@ -280,7 +286,8 @@ export function mergeSnapshotPreservingGood(prevSnapshot, resultsMap, nowIso) {
 
     const prevStatus = isPlainObject(prevStatuses[source]) ? prevStatuses[source] : {};
     const prevGood = hasGoodData(prev[source]);
-    const prevUpdatedAt = prevStatus.updated_at || (prevGood ? prev.updated_at : null) || null;
+    // El éxito de otra fuente no acredita cuándo se leyó ésta.
+    const prevUpdatedAt = prevGood ? (prevStatus.updated_at || null) : null;
 
     if (res.ok) {
       next[source] = res.data;
@@ -321,7 +328,7 @@ export function mergeSnapshotPreservingGood(prevSnapshot, resultsMap, nowIso) {
     next.updated_at = nowIso;
   }
 
-  return next;
+  return sinRotacion(next);
 }
 
 // ── Red con timeout ─────────────────────────────────────────────────────────
@@ -555,6 +562,46 @@ function appendQuery(baseUrl, params) {
   return u.toString();
 }
 
+// El día editorial cambia a medianoche de Hermosillo, incluso con KV aún caliente.
+function fechaSala(ms) {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Hermosillo' }).format(new Date(ms));
+}
+
+// La respuesta de día de GAS puede traer una renovación para el llamante original.
+// Es privada de esa sesión, incluso al usar fotos previas al cambio.
+function sinRotacion(snapshot) {
+  if (!isPlainObject(snapshot.dia)) return snapshot;
+  const dia = { ...snapshot.dia };
+  delete dia.clave_nueva;
+  delete dia.aviso_llave;
+  delete dia.clave;
+  delete dia.token;
+  return { ...snapshot, dia };
+}
+
+function snapshotParaLectura(snapshot, nowMs) {
+  const status = { ...snapshot.source_status };
+  for (const name of ALL_SOURCES) {
+    const state = status[name];
+    if (state && state.status !== 'ok') continue;
+    if (!state && !snapshot[name]) continue;
+    const stamp = state && state.updated_at;
+    const readMs = typeof stamp === 'string' ? Date.parse(stamp) : NaN;
+    const invalid = !Number.isFinite(readMs) || readMs > nowMs;
+    const validation = validateSourcePayload(name, snapshot[name]);
+    const error = invalid ? 'lectura_sin_fecha_valida'
+      : !validation.ok ? 'datos_incompletos'
+      : name === 'dia' && snapshot.dia.fecha !== fechaSala(nowMs) ? 'dia_no_vigente'
+      : nowMs - readMs > SOURCE_MAX_AGE_MS ? 'lectura_vencida'
+      : null;
+    if (error) {
+      status[name] = { ...state, updated_at: invalid ? null : stamp, status: 'stale', error };
+    }
+  }
+  // La lectura de KV no altera las horas de consulta, ni embudo.generado.
+  return sinRotacion({ ...snapshot, source_status: status });
+}
+
 async function fetchOneSource(sourceName, env, opts = {}) {
   const fetchImpl = opts.fetchImpl || fetch;
   const timeoutMs = typeof opts.timeoutMs === 'number' ? opts.timeoutMs : SOURCE_TIMEOUT_MS;
@@ -603,6 +650,9 @@ async function fetchOneSource(sourceName, env, opts = {}) {
     const validation = validateSourcePayload(sourceName, resp.json);
     if (!validation.ok) {
       return { ok: false, error: sanitizeErrorMessage(validation.error, env) };
+    }
+    if (sourceName === 'dia' && resp.json.fecha !== fechaSala(opts.nowMs ?? Date.now())) {
+      return { ok: false, error: 'dia_no_vigente' };
     }
     return { ok: true, data: resp.json };
   } catch (err) {
@@ -674,6 +724,11 @@ export function buildValidatedActionPayload(accion, body, auth, token) {
   };
 
   if (accion === 'decidir') {
+    // Una clave de deduplicación truncada o normalizada podría identificar otro envío.
+    if ('envio_id' in body && (typeof body.envio_id !== 'string' || !body.envio_id ||
+        body.envio_id.length > 80 || body.envio_id.trim() !== body.envio_id)) {
+      return { ok: false, error: 'campo_envio_id_invalido' };
+    }
     const strFields = [
       ['pieza', 200],
       ['sello', 120],
@@ -775,12 +830,36 @@ async function handleGetSnapshot(request, env, origin, opts = {}) {
   }
 
   const existing = await readSnapshotFromKV(env.EMBUDO_KV);
-  if (existing) {
-    return jsonResponse(existing, 200, origin, { 'X-Embudo-Source': 'kv' });
-  }
+  const snapshot = existing || await refreshSnapshot(env, { ...opts, reason: 'on_demand' });
+  const nowMs = opts.nowIso ? Date.parse(opts.nowIso) : Date.now();
+  return jsonResponse(snapshotParaLectura(snapshot, nowMs), 200, origin, {
+    'X-Embudo-Source': existing ? 'kv' : 'on-demand'
+  });
+}
 
-  const refreshed = await refreshSnapshot(env, { ...opts, reason: 'on_demand' });
-  return jsonResponse(refreshed, 200, origin, { 'X-Embudo-Source': 'on-demand' });
+// Un POST ya enviado puede haber escrito aunque se pierda el acuse.
+function sinAcuse(accion, error, origin) {
+  return jsonResponse({ ok: false, accion, error, incierto: true }, 502, origin);
+}
+
+function leerAcuse(response, enviado) {
+  const data = response.json;
+  if (!response.ok || response.status === 202 || response.status === 206 ||
+      response.parseError || !isPlainObject(data)) return null;
+  if (data.ok !== true || data.error || ('accion' in data && data.accion !== enviado.accion)) return null;
+  if ('envio_id' in data && (!enviado.envio_id || data.envio_id !== enviado.envio_id)) return null;
+  // GAS devuelve una fecha local al decidir y puede devolver String(Date) al deduplicar.
+  if (enviado.accion === 'decidir' &&
+      (typeof data.guardado !== 'string' || !/\d\d:\d\d:\d\d/.test(data.guardado) ||
+       !Number.isFinite(Date.parse(data.guardado)))) {
+    return null;
+  }
+  // Sólo comprobantes del servidor. No reenviar credenciales de rotación u otros campos.
+  const acuse = { ok: data.ok };
+  if (enviado.accion === 'decidir') acuse.guardado = data.guardado;
+  if (data.repetido === true) acuse.repetido = true;
+  if ('envio_id' in data) acuse.envio_id = data.envio_id;
+  return acuse;
 }
 
 async function handlePostAccion(request, env, ctx, origin, opts = {}) {
@@ -853,20 +932,15 @@ async function handlePostAccion(request, env, ctx, origin, opts = {}) {
     );
   } catch (err) {
     const code = err && err.name === 'AbortError' ? 'sala_timeout' : 'sala_no_disponible';
-    return jsonResponse({ ok: false, error: code, accion }, 502, origin);
+    return sinAcuse(accion, code, origin);
   }
 
-  const upstreamData = !upstreamResp.parseError && isPlainObject(upstreamResp.json)
-    ? upstreamResp.json
-    : { ok: upstreamResp.ok };
-
-  const upstreamOk = upstreamResp.ok && !upstreamData.error && upstreamData.ok !== false;
-  if (!upstreamOk) {
-    const safeErr = sanitizeErrorMessage(
-      upstreamData.error || `sala_http_${upstreamResp.status}`,
-      env
-    );
-    return jsonResponse({ ok: false, error: safeErr, accion }, 502, origin);
+  const upstreamData = leerAcuse(upstreamResp, forwardPayload);
+  if (!upstreamData) {
+    const error = !upstreamResp.ok ? `sala_http_${upstreamResp.status}`
+      : (upstreamResp.json?.error || upstreamResp.json?.ok === false) ? 'sala_accion_rechazada'
+      : 'sala_sin_acuse';
+    return sinAcuse(accion, error, origin);
   }
 
   let refreshedAsync = false;

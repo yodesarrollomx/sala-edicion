@@ -1,7 +1,7 @@
 {
   "model_revision": "2026-12-16.sala-auto.1",
   "proposal_id": "CHG-SALA-AUTO-20261216",
-  "summary": "Permitir el espejo oficial de Cloudflare Pages (https://yod-portal.pages.dev) en ALLOWED_ORIGINS de yod-embudo-edge bajo CHG-SALA-AUTO-20261216 manteniendo CORS estricto y pruebas negativas.",
+  "summary": "Embudo Edge 1.1.0. Verificar el acuse de cada acción y conservar los datos con su última fecha conocida por fuente. Señalar una lectura vencida al superar tres ciclos de actualización, una fecha inválida o un día de Mesa distinto al de Hermosillo. Mantener los tres orígenes CORS, el Portero, las fuentes y permisos actuales.",
   "components": [
     "SYS-SALA",
     "GAS-SALA",
@@ -20,5 +20,5 @@
     "node --test edge/tests/worker.test.cjs",
     "node scripts/verificar-impacto.cjs --repo yodesarrollomx/sala-edicion"
   ],
-  "rollback": "Revertir el merge commit de este PR en yodesarrollomx/sala-edicion; no modifica Sheets, Drive, releases ni datos históricos."
+  "rollback": "Revertir el cambio por PR y desplegar la versión anterior del Worker con el flujo existente. Conservar KV, los recibos, las decisiones y el contenido de las hojas."
 }
