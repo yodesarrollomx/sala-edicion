@@ -1,7 +1,10 @@
 """Proyección pública mínima de las tiras vigentes; nunca escribe decisiones."""
 import re
 
-def proyectar(piezas, dia, resolver):
+from sala_produccion import TomaPendiente
+
+
+def proyectar(piezas, dia, resolver, *, sin_toma=None):
     props = {p["id"]: p for p in dia.get("propuestas", [])}
     decisions = (dia.get("decisiones") or {}).get("propuestas") or {}
     result = []
@@ -10,7 +13,13 @@ def proyectar(piezas, dia, resolver):
             continue
         if not isinstance(pid, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", pid):
             raise ValueError("Identidad pública inválida")
-        resolved = resolver(tira, decisions.get(pid) or {}, props[pid])
+        try:
+            resolved = resolver(tira, decisions.get(pid) or {}, props[pid])
+        except TomaPendiente:
+            if sin_toma is None:  # Consumidores sin aislamiento: seguir fallando en cerrado.
+                raise
+            sin_toma.add(pid)
+            continue
         frames = []
         for lam in resolved.get("laminas") or []:
             n = lam.get("n")
