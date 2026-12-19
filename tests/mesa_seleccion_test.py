@@ -13,7 +13,7 @@ import sala_cliente as sala
 
 
 class SelectionCountsTests(unittest.TestCase):
-    def run_mesa(self, sources, props, published=(), selected=None, opened=None):
+    def run_mesa(self, sources, props, published=(), selected=None, opened=None, decisions=None):
         """Usa los filtros reales y falla si un caso sin trabajo llama al motor."""
         with tempfile.TemporaryDirectory() as td:
             root = Path(td)
@@ -23,10 +23,12 @@ class SelectionCountsTests(unittest.TestCase):
                 value = {'pieza': name, 'pieza_slug': slug, 'fecha': '2026-10-14',
                          'laminas': [{'n': 1, 'src': 'laminas/sintetica.png',
                                       'dice': 'Texto reservado sintético', 'estado': 'aprobada'}]}
+                if decisions and pid in decisions:
+                    value['laminas'][0]['candidatas'] = [{'src': 'laminas/a.jpg'}, {'src': 'laminas/b.jpg'}]
                 (folder / (pid + '.json')).write_text(json.dumps(value))
             args = ['mesa', '--producir'] + (['--pieza', selected] if selected else [])
             dia = {'fecha': '2026-10-14', 'propuestas': copy.deepcopy(props),
-                   'decisiones': {'propuestas': {}}}
+                   'decisiones': {'propuestas': decisions or {}}}
             with patch.object(sys, 'argv', args), patch.object(mesa, 'RAIZ', root), \
                  patch.object(mesa, 'TIRAS', folder), patch.object(mesa, 'PLAN', root / 'plan.json'), \
                  patch.object(mesa, 'contexto_produccion', return_value=dia), \
@@ -42,6 +44,28 @@ class SelectionCountsTests(unittest.TestCase):
             public_logs = [c.args for c in logs.call_args_list
                            if c.args and c.args[0] in ('selección Mesa:', 'estado Mesa:')]
             return code, report, plan, open_call.call_count, motor.call_count, post.call_count, public_logs
+
+    def test_aprobacion_sin_toma_no_bloquea_otra_tira(self):
+        sources = [('a', 'a-20261014', 'A'), ('b', 'b-20261014', 'B')]
+        props = [{'id': pid} for _, pid, _ in sources]
+        for note in ('', '[toma elegida: 3]'):
+            decisions = {'a-20261014': {'laminas': ['si'], 'notas': [note]},
+                         'b-20261014': {'laminas': ['si'], 'notas': ['[toma elegida: 2]']}}
+            before = copy.deepcopy(decisions)
+            code, report, plan, opens, motors, posts, logs = self.run_mesa(
+                sources, props, decisions=decisions)
+            self.assertEqual((code, opens, motors, posts), (0, 1, 0, 0))
+            self.assertEqual(report['estado'], 'parcial')
+            self.assertEqual(report['seleccion']['tiras_sin_toma_valida'], 1)
+            self.assertEqual(report['publicaciones'], [
+                {'id': 'b-20261014', 'laminas': [{'n': 1, 'estado': 'aprobada', 'toma': 2}]}])
+            self.assertNotIn('a-20261014', str((report, plan, logs)))
+            self.assertEqual(decisions, before)
+
+    def test_errores_de_identidad_no_se_ocultan(self):
+        with self.assertRaisesRegex(sala.SalaError, 'decisión sin lámina'):
+            self.run_mesa([('a', 'a-20261014', 'A')], [{'id': 'a-20261014'}],
+                          decisions={'a-20261014': {'laminas': [None, 'si']}})
 
     def test_zero_selected_explains_other_live_types_and_stale_local_tiras(self):
         sources = [('privado-a', 'privado-a-20261014', 'Cliente reservado A'),

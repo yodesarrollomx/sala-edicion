@@ -265,6 +265,10 @@ def cargar_legacy(getter, tira_reader, *, inicial=None, motivo):
     return out
 
 
+class TomaPendiente(sala.SalaError):
+    """La aprobación no identifica una candidata de esta versión."""
+
+
 def resolver_tira(tira, decision, prop=None):
     """Aplica sólo lo que la fusión del Sheet acredita, sin modificar el original."""
     from motores._comun import toma_elegida
@@ -305,7 +309,7 @@ def resolver_tira(tira, decision, prop=None):
             selected = toma_elegida(note)
             if candidates:
                 if not 0 < selected <= len(candidates):
-                    raise sala.SalaError("aprobación sin toma elegida válida")
+                    raise TomaPendiente("aprobación sin toma elegida válida")
                 chosen = candidates[selected - 1]
                 src = str(chosen.get("original") or chosen.get("src") or "")
                 if not src:

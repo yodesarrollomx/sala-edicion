@@ -509,7 +509,7 @@ CAMPOS_SELECCION = ('propuestas_vivas', 'propuestas_con_laminas', 'fuentes_recup
                     'tiras_sin_laminas_abiertas', 'tiras_con_laminas_abiertas',
                     'laminas_abiertas', 'tiras_sin_laminas_listas',
                     'tiras_con_validacion_pendiente', 'tiras_con_guion_heredado', 'tiras_preparadas',
-                    'ordenes_de_cambio', 'ordenes_sin_tira_vigente')
+                    'ordenes_de_cambio', 'ordenes_sin_tira_vigente', 'tiras_sin_toma_valida')
 
 
 def conteos_seleccion(dia, antes, vigentes, recuperadas=0, sin_sheet=False):
@@ -546,8 +546,9 @@ def seleccion_publica(seleccion):
 
 def guardar_estado_mesa(generadas, fallidas, limitadas, cartas, reutilizadas=0, causa='', modelo_imagen=None, seleccion=None, tomas_obtenidas=None, publicaciones=None):
     guiones_heredados = (seleccion or {}).get('tiras_con_guion_heredado', 0)
+    sin_toma = (seleccion or {}).get('tiras_sin_toma_valida', 0)
     state = "bloqueado" if fallidas and not generadas else (
-        "parcial" if fallidas or limitadas or guiones_heredados else "al_dia")
+        "parcial" if fallidas or limitadas or guiones_heredados or sin_toma else "al_dia")
     report = {"schema": 1, "estado": state,
               "revisado_en": dt.datetime.now(dt.timezone.utc).isoformat(),
               "code_sha": __import__("os").environ.get("GITHUB_SHA"),
@@ -638,12 +639,17 @@ def main():
         piezas = tiras_vigentes(piezas, contexto_produccion())
     dia_orden = contexto_produccion() if not args.sin_sheet else {}
     from sala_publicaciones import proyectar
-    publicaciones = None if args.sin_sheet else proyectar(piezas, dia_orden, produccion.resolver_tira)
+    sin_toma = set()
+    publicaciones = None if args.sin_sheet else proyectar(
+        piezas, dia_orden, produccion.resolver_tira, sin_toma=sin_toma)
     orden = piezas_por_prioridad(piezas, dia_orden)
     # 9-nov: las órdenes de las piezas con tira vigente van primero, para que el tope de láminas no las deje esperando.
     orden = [x for x in orden if x[1][0] in ordenes] + [x for x in orden if x[1][0] not in ordenes]
     seleccion = conteos_seleccion(dia_orden, piezas_antes, piezas, recuperadas, args.sin_sheet)
     seleccion['ordenes_de_cambio'] = len(ordenes)
+    seleccion['tiras_sin_toma_valida'] = len(sin_toma)
+    if sin_toma:
+        sala.avisar('⚠ %d tira(s) esperan toma válida del editor; no se preparan' % len(sin_toma))
     vigentes_ids = {tid for _, (tid, _t) in orden}
     for _, (_tid, _t) in orden:                  # una orden ya atendida (su tira es ancestro de la vigente) es historia, no pérdida
         vigentes_ids |= ancestros_de(_t)
@@ -652,6 +658,8 @@ def main():
             seleccion['ordenes_sin_tira_vigente'] += 1
             sala.avisar('⚠ orden de cambio sin tira vigente: %s — no se rehace (la versión ya no es la vigente)' % tid_orden)
     for slug, (tid, t) in orden:
+        if tid in sin_toma:
+            continue  # Sin proyección, generación, reutilización ni montaje de esta tira.
         if args.pieza and slug != args.pieza:
             seleccion['tiras_fuera_filtro_pieza'] += 1
             continue
