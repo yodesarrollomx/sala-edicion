@@ -40,7 +40,7 @@ import sala_produccion as produccion
 import sala_salida
 from motores import cerebro, imagen
 from motores._comun import MotorError
-from contenido_reglas import ContenidoVetado, exigir, marca, normalizar, prohibidas, ubicaciones
+from contenido_reglas import ContenidoVetado, exigir, marca, normalizar, prohibidas, solo_marca, ubicaciones
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 DATOS = RAIZ / 'datos'
@@ -276,7 +276,7 @@ def producir_tomas(slug, t, lam, nota, reglas, cola, carpeta, n_tomas, solo_reci
                 if not solo_recibo and any(m.strip() in ('hidream_demo', 'hidream_o1') for m in str(reglas.get('imagen_motores') or 'hidream_demo').split(',')):
                     d, quien, av = cerebro.fotografia_guion(
                         str(lam.get('dice') or ''), contexto_visual(lam.get('ve')),
-                        contexto_visual(nota), ref_txt, reglas_pedido, k)
+                        '' if solo_marca(nota) else contexto_visual(nota), ref_txt, reglas_pedido, k)
                 elif lam.get('reemplazo_modelo') == POLITICA['revision'] or solo_recibo:
                     # Cambiar el generador no requiere reescribir el guion ni otra inferencia.
                     # El modelo de imagen recibe el mensaje visible como autoridad de la escena.

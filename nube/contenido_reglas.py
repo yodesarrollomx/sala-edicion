@@ -19,6 +19,14 @@ def marca(texto):
                   lambda m: 'YODESARROLLO' if m.group(0).isupper() else 'Yodesarrollo', str(texto or ''))
 
 
+def solo_marca(nota):
+    """La nota sólo pide escribir junta la marca y dejar el mismo texto: no hay nada que corregir en
+    la foto, así que no necesita al traductor (el 21-dic se quedó sin saldo y estas notas esperaban)."""
+    limpia = normalizar(nota)
+    return bool(re.search(r'yo\s?desarrollo', limpia) and re.search(r'una sola palabra|marca junta', limpia)
+                and 'mismo texto' in limpia)
+
+
 class ContenidoVetado(ValueError):
     """Contenido que debe rehacerse antes de producir o montar."""
 
