@@ -10,7 +10,7 @@ UBICACIONES = ('Hermosillo', 'Sonora', 'México')
 REGLA = 'contenido_ubicaciones_vetadas'
 CAMPOS = frozenset(('titulo', 'bajada', 'promesa', 'dice', 've', 'entiende',
                     'texto', 'receta', 'porque', 'prompt_base', 'acento', 'firma'))
-HISTORIA = frozenset(('versiones', 'historial', 'nota', 'nota_previa', 'origen'))
+HISTORIA = frozenset(('versiones', 'historial', 'nota', 'nota_previa', 'origen', 'revision_retirada'))
 
 
 def marca(texto):
