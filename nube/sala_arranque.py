@@ -37,7 +37,7 @@ PLAN = RAIZ / 'nube' / '.producido' / 'plan-arranque.json'
 N_LAMINAS = {'lámina': 1, 'lamina': 1, 'carrusel': 5, 'reel': 6}
 
 INSTR_GUION = (
-    'Eres guionista de piezas cortas para redes de Yo Desarrollo, una desarrolladora inmobiliaria '
+    'Eres guionista de piezas cortas para redes de Yodesarrollo (la marca se escribe siempre junta, una sola palabra), una desarrolladora inmobiliaria '
     'que vende el Plan de Potencial de un terreno (qué puede llegar a ser, calculado, no opinado). '
     'La pieza es un relato con giro que termina en el Plan de Potencial Personalizado (ver ESTRATEGIA). '
     'Tono: cálido, directo, local, sin tecnicismos ni cifras de dinero, sin «gratis». Devuelve SOLO un '
@@ -46,14 +46,14 @@ INSTR_GUION = (
     '"entiende": "qué entiende quien la ve"}]}.')
 
 INSTR_IDEAS = (
-    'Eres editor de contenido de Yo Desarrollo (desarrolladora inmobiliaria; vende el Plan de '
+    'Eres editor de contenido de Yodesarrollo (la marca va siempre junta; desarrolladora inmobiliaria; vende el Plan de '
     'Potencial de un terreno). Propón ideas de publicación NUEVAS, distintas de las que ya existen, que '
     'defiendan la premisa dada. Sin cifras de dinero ni «gratis». Devuelve SOLO un JSON: {"ideas": '
     '[{"titulo": "título corto y memorable", "bajada": "una frase: de qué trata", "formato": "Lámina" | '
     '"Carrusel" | "Reel"}]}.')
 
 INSTR_PREMISA = (
-    'Eres estratega de marca de Yo Desarrollo (Plan de Potencial de terrenos). Propón UNA '
+    'Eres estratega de marca de Yodesarrollo (la marca va siempre junta; Plan de Potencial de terrenos). Propón UNA '
     'premisa nueva —una afirmación que la marca pueda defender con varias publicaciones— distinta de las '
     'que ya existen. Devuelve SOLO un JSON: {"titulo": "la premisa en una frase", "bajada": "por qué '
     'importa, en una frase"}.')

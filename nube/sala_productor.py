@@ -26,9 +26,11 @@ import argparse
 import hashlib
 import json
 import pathlib
+import re
 import sys
 
 import sala_catalogo as catalogo
+import datos_publicados
 import sala_cliente as sala
 import sala_produccion as produccion
 
@@ -314,6 +316,10 @@ def planear(dia, cola, reglas, cat=None, *, incluir_revisiones=True, paquetes=No
         if publicada(p, tira, publicadas):
             diario.append('pieza ya publicada: no se vuelve a encolar')
             continue
+        if not tira and re.search(r'-(?:nube|arranque)-\d{4}-\d{2}-\d{2}-', pid):
+            # Sin su tira no se sabe qué pieza es: «equipos-que-no-chocan…» acababa en «equipos».
+            diario.append('%s: su tira no está a la mano; no se encola a ciegas' % pid)
+            continue
         mapa = (tira or {}).get('mapa') or {}
         familia = str((tira or {}).get('pieza_slug') or (pid.split('-')[0] if pid else ''))
         if vigiladas and familia not in vigiladas and '-nube-' not in pid:
@@ -556,6 +562,15 @@ def main():
         sala.avisar('✗ no pude leer el día o la COLA: %s' % e)
         sala.avisar('  No se encola nada. «No contestó» no es «no hay nada» (INVIOLABLE 4).')
         return 2
+
+    try:
+        traidas, avisos = datos_publicados.hidratar(
+            p.get('id') for p in dia.get('propuestas') or [] if p.get('laminas'))
+    except (OSError, ValueError) as e:
+        sala.avisar('✗ no pude traer las tiras publicadas (%s). No se encola nada.' % type(e).__name__)
+        return 2
+    if traidas or avisos:
+        sala.avisar('tiras publicadas: %d traídas; %s' % (traidas, '; '.join(avisos) or 'sin faltantes'))
 
     try:
         cat = catalogo.cargar()

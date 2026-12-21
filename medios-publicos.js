@@ -80,7 +80,27 @@ function crear(env){
  }
  return Object.freeze({cargar,resolver,vista,fuentes,reintentar,disponible:ready,estado:()=>state});
 }
-const api={validar,crear};
+/* 21-dic: el 2-dic se sacaron del repo 788 láminas (#422) y las portadas viejas quedaron en 404.
+   Siguen en la historia de git: si Pages no la tiene, se pide esa misma ruta en la versión fija
+   anterior al retiro. Una sola vez por imagen; si tampoco está, sigue el aviso de siempre. */
+const ARCHIVO="https://raw.githubusercontent.com/"+REPO+"/0958c157904070103055c8d65d1afbba680f38c0/";
+function archivada(src,base){
+ try{
+  const u=new URL(src,base),b=new URL(".",base);
+  if(u.origin!==b.origin||!u.pathname.startsWith(b.pathname))return "";
+  const path=decodeURIComponent(u.pathname.slice(b.pathname.length));
+  return /^(?:laminas|muestras)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:png|jpe?g|webp)$/i.test(path)&&!path.includes("..")?ARCHIVO+path:"";
+ }catch(e){return "";}
+}
+function rescatar(ev,base){
+ const im=ev.target;
+ if(!im||im.tagName!=="IMG")return false;
+ const url=archivada(im.currentSrc||im.src,base);
+ if(!url)return false;
+ ev.stopImmediatePropagation();im.src=url;return true;
+}
+const api={validar,crear,archivada,rescatar};
 if(typeof module==="object"&&module.exports)module.exports=api;
+if(root&&root.document)root.addEventListener("error",ev=>rescatar(ev,root.document.baseURI),true);
 if(root&&root.document)root.SalaMedios=crear({fetch:(...args)=>root.fetch(...args),crypto:root.crypto});
 })(typeof window!=="undefined"?window:null);

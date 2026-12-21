@@ -58,7 +58,7 @@ PLAZO = re.compile(r'\b\d+\s*(horas?|hrs?|d[ií]as?|semanas?|minutos?|meses)\b',
 LIGA_EN_TEXTO = re.compile(r'(https?://|www\.|\b[a-z0-9-]+\.(com|mx|io|net|org)\b)', re.I)
 PALABRAS = ('pleito', 'pleitos', 'estorba', 'estorbar', 'estorbo', 'gremio', 'gremios', 'nacer en tu terreno')
 RECETA = (
-    'Texto (caption) de la publicación para Instagram y Facebook de Yo Desarrollo. '
+    'Texto (caption) de la publicación para Instagram y Facebook de Yodesarrollo (la marca se escribe siempre junta, una sola palabra). '
     'Le habla de tú al dueño de un terreno, de 40 a 60 años. Renglones cortos, bloques de dos o tres '
     'renglones separados por un renglón en blanco. Abre con una frase que esa persona reconozca como '
     'suya. Cuenta lo mismo que cuentan las láminas, con otras palabras. Nombra lo que entregamos sólo '
@@ -126,7 +126,7 @@ def _sin_acentos(texto):
 def limpiar(texto):
     """Fines de línea parejos, sin espacios colgando ni más de un renglón en blanco seguido."""
     t = unicodedata.normalize('NFC', str(texto or '')).replace('\r\n', '\n').replace('\r', '\n')
-    t = '\n'.join(r.rstrip() for r in t.split('\n'))
+    t = contenido_reglas.marca('\n'.join(r.rstrip() for r in t.split('\n')))
     return re.sub(r'\n{3,}', '\n\n', t).strip()
 
 
@@ -134,7 +134,7 @@ def revisar_texto(texto, reglas=None):
     """Los candados que una regla sí puede comprobar. Devuelve códigos, nunca el texto.
 
     A01 ubicaciones · A11 palabras que dejan mala imagen · A13 «Plan de Potencial Personalizado» ·
-    A14 dinero, «gratis» y plazos · A15 sólo la marca Yo Desarrollo. Lo demás (que enganche, que
+    A14 dinero, «gratis» y plazos · A15 sólo la marca Yodesarrollo. Lo demás (que enganche, que
     cuente lo que cuentan las láminas) es juicio del jurado y de Dirección."""
     if not isinstance(texto, str):
         return ['sin_texto']

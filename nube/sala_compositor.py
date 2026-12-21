@@ -84,7 +84,8 @@ def cubrir(imagen):
 
 def componer(imagen_origen, texto, destino_png, firma='Yodesarrollo presenta'):
     """Devuelve (ruta_png, ruta_jpg)."""
-    from contenido_reglas import exigir
+    from contenido_reglas import exigir, marca
+    texto = marca(texto)
     exigir({'texto': texto, 'firma': firma}, ruta='lámina')
     base = cubrir(Image.open(imagen_origen))
     # degradado negro en el 45 % de abajo
