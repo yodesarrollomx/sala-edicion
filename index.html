@@ -687,7 +687,7 @@ body > .chn-aviso:has(~ .chn-aviso){display:none!important}
 <script src="sala-correcciones.js?v=20261015-4"></script>
 <script src="politica-imagen.js?v=hidream-o1-20261017"></script>
 <script src="video-revision.js?v=20261020-nativo1"></script>
-<script src="medios-publicos.js?v=20261020-20261015-1"></script>
+<script src="medios-publicos.js?v=20261221-archivo1"></script>
 <script>if(new URLSearchParams(location.search).get('embed')==='1')document.documentElement.classList.add('embed');</script>
 <style>/* 13-oct · chinche #297 (CHN-20261013-0930-3863): «todas las pantallas tienen el solecito y la nochecita, aquí no».
    Mismo botón ☀️/🌙 que el Portero del YOD OS y MISMA preferencia (localStorage «yod_tema», mismo origen):
@@ -838,7 +838,7 @@ const LLAVES=()=>[...new Set([localStorage.getItem('pyod_clave_v1'),localStorage
 const ROL=()=>localStorage.getItem('sala_rol')||'lector';   // 8-sep (auditoría): antes 'editor' por defecto — quien abría la liga pública SIN haber entrado nunca, ya podía decidir en pantalla
 /* ?vista=editor sirve SOLO para documentar con capturas: pinta la mesa como la ve un
    editor sin dar permiso de nada — el Sheet sigue rechazando a quien no puede decidir. */
-const SELLO_SALA='916e196390';   // 8-sep: sello de versión; la Sala avisa si el servidor ya tiene una más nueva
+const SELLO_SALA='5e6b9e0cb8';   // 8-sep: sello de versión; la Sala avisa si el servidor ya tiene una más nueva
 const VISTA_DOC=new URLSearchParams(location.search).get('vista')==='editor';
 // 8-sep (auditoría): DECIDE() ya no se fía solo del rol guardado en este aparato — una liga vieja con
 // `#rol=editor` lo deja escrito en localStorage para siempre. Sin ENTRADO() (sin ninguna clave guardada
@@ -2574,6 +2574,13 @@ function laminaAbierta(t,l){
   if(ejeEligioLamina(l)) return null;
   return {tipo:marcaDeLamina(t,l)==='no'?'no':'pend', n:l.n};
 }
+/* El Sheet devuelve la evidencia como texto JSON: por eso «Cómo va» decía «sin detalle» teniendo el motivo. */
+function motivoFallo(f){
+  let e=f&&f.evidencia; if(typeof e==='string'){ try{ e=JSON.parse(e) }catch(_){ e=null } }
+  const crudo=String((e&&typeof e==='object'&&e.error)||''), freno=String((f&&f.bloqueado_por)||'');
+  if(/ubicaci[oó]n vetada/i.test(crudo+' '+freno)) return 'su guion nombra una ciudad o estado; hay que reescribirlo';
+  return (freno||crudo||'sin detalle').replace(/_/g,' ').trim();
+}
 function evidenciaSrc(f){
   const e=f&&f.evidencia; if(!e) return '';
   if(typeof e==='object') return e.ruta||e.src||e.path||'';
@@ -2818,7 +2825,7 @@ function filaLinea(z){
   const nomEt=aqui>=0?et[aqui][1]:'';
   // lo de la fábrica se cuenta aparte: puede haber algo atorado aunque la decisión sea tuya
   let nota='';
-  if(fallos.length){ const e=fallos[0].evidencia; nota=`Además, ${nomCola(fallos[0].etapa)} ${fallos[0].item||''} falló: ${String((e&&typeof e==='object'?e.error:'')||'sin detalle').slice(0,80)} (necesita revisión).` }
+  if(fallos.length){ nota=`Además, ${nomCola(fallos[0].etapa)} ${fallos[0].item||''} falló: ${motivoFallo(fallos[0]).slice(0,110)} (necesita revisión).` }
   else if(viejos.length) nota=`Además, ${nomCola(viejos[0].etapa)} figura en curso desde el ${fechaCorta(viejos[0].actualizado)}; su finalización no está confirmada.`;
   else if(colaPend.length) nota=`En la fábrica: ${colaPend.length} trabajo${colaPend.length===1?'':'s'} en cola.`;
   if(publicada){ que='Publicación registrada.' }
@@ -2831,8 +2838,8 @@ function filaLinea(z){
   else if(tuyo){ quien='tu'; que=mesa?`Te toca: ${pend.length} en tu mesa de hoy${falta?' ('+falta+')':''}.`:`Te toca: ${falta}.`; const f=fechaDeTiraL(t); cuando='Toca para decidir ahora'+(f?' · esperando desde el '+fechaCorta(f):''); }
   else if(cambio){ que=`Cambio pedido en ${falta.replace(/^pidió cambio en /i,'')}.`; cuando='La nueva versión aún no está confirmada.' }
   else if(esperaRonda&&!['copy','publicada'].includes(et[aqui][0])){ que='No hay una tarjeta por responder de esta pieza en la mesa actual.'; cuando='Consulta su historial para revisar las decisiones.' }
-  else if(fallos.length){ quien='rojo'; const e=fallos[0].evidencia; const err=(e&&typeof e==='object'?e.error:'')||'sin detalle';
-    que=`${nomCola(fallos[0].etapa)} ${fallos[0].item||''} falló: ${String(err).slice(0,90)}.`; cuando='Necesita revisión: no se reintenta solo.' }
+  else if(fallos.length){ quien='rojo'; const err=motivoFallo(fallos[0]);
+    que=`${nomCola(fallos[0].etapa)} ${fallos[0].item||''} falló: ${err.slice(0,110)}.`; cuando='Necesita revisión: no se reintenta solo.' }
   else if(viejos.length){ quien='rojo'; que=`${nomCola(viejos[0].etapa)} figura en curso desde el ${fechaCorta(viejos[0].actualizado)}.`;
     cuando='Su finalización no está confirmada.' }
   else if(run){ quien='fab'; const n=todas.filter(f=>/corriendo/i.test(f.estado||'')).length;

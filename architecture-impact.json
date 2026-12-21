@@ -1,15 +1,13 @@
 {
-  "model_revision": "2026-12-16.sala-auto.1",
-  "proposal_id": "CHG-SALA-AUTO-20261216",
-  "summary": "Mesa: aislar únicamente la aprobación sin toma válida en la proyección y preparación de su tira. Estado parcial con conteo agregado. Sin cambios de topología, fuentes, permisos, decisiones ni topes.",
+  "model_revision": "2026-12-19.m18-v2.1",
+  "proposal_id": "CHG-SALA-IMAGENES-MARCA-20261221",
+  "summary": "Sala: las láminas retiradas del repo se piden a su versión fija de git; el motor de GitLab trae las tiras publicadas antes de planear y no encola sin ellas; la marca se escribe Yodesarrollo; Cómo va enseña el motivo real de cada falla. Sin cambios de permisos, decisiones, gasto ni horarios.",
   "components": [
     "SYS-SALA",
     "GAS-SALA",
-    "SHEET-SALA",
     "SVC-SALA-PRODUCTOR",
     "SVC-SALA-EJECUTOR",
-    "EXT-ACTIONS",
-    "EXT-DRIVE"
+    "EXT-ACTIONS"
   ],
   "tests": [
     "python3 nube/verificar.py",
@@ -20,7 +18,9 @@
     "node --test edge/tests/worker.test.cjs",
     "node scripts/verificar-impacto.cjs --repo yodesarrollomx/sala-edicion",
     "python3 -m unittest discover -s tests -p 'mesa_seleccion_test.py'",
-    "python3 -m unittest discover -s tests -p 'sala_publicaciones_test.py'"
+    "python3 -m unittest discover -s tests -p 'sala_publicaciones_test.py'",
+    "python3 -m unittest discover -s tests -p 'datos_publicados_test.py'",
+    "node --test tests/imagenes-archivadas.test.cjs"
   ],
   "rollback": "Revertir el commit por PR sin alterar las decisiones, los recibos ni las fuentes."
 }

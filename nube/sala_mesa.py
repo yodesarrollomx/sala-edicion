@@ -40,7 +40,7 @@ import sala_produccion as produccion
 import sala_salida
 from motores import cerebro, imagen
 from motores._comun import MotorError
-from contenido_reglas import ContenidoVetado, exigir, normalizar, prohibidas, ubicaciones
+from contenido_reglas import ContenidoVetado, exigir, marca, normalizar, prohibidas, ubicaciones
 
 RAIZ = pathlib.Path(__file__).resolve().parent.parent
 DATOS = RAIZ / 'datos'
@@ -343,6 +343,7 @@ def producir_tomas(slug, t, lam, nota, reglas, cola, carpeta, n_tomas, solo_reci
                 avisos += plan['avisos']
                 datos, ext, motor, av2 = imagen.generar(d['receta'], reglas_imagen)
             avisos += av2
+            texto = marca(texto)
             with tempfile.NamedTemporaryFile(suffix='.' + ext) as tmp:
                 tmp.write(datos)
                 tmp.flush()

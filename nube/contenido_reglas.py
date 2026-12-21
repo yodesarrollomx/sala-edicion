@@ -13,6 +13,12 @@ CAMPOS = frozenset(('titulo', 'bajada', 'promesa', 'dice', 've', 'entiende',
 HISTORIA = frozenset(('versiones', 'historial', 'nota', 'nota_previa', 'origen'))
 
 
+def marca(texto):
+    """La marca es una sola palabra: «Yodesarrollo» (Dirección, 12-nov y 21-dic-2026)."""
+    return re.sub(r'\bY[oO]\s+D(?:esarrollo|ESARROLLO)\b',
+                  lambda m: 'YODESARROLLO' if m.group(0).isupper() else 'Yodesarrollo', str(texto or ''))
+
+
 class ContenidoVetado(ValueError):
     """Contenido que debe rehacerse antes de producir o montar."""
 

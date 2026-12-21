@@ -23,6 +23,7 @@ import argparse
 import json
 import hashlib
 import pathlib
+import re
 import subprocess
 import sys
 import time
@@ -310,6 +311,13 @@ def main():
         r = sala.get('reglas')
         reglas, motores_resp = r.get('reglas') or {}, r.get('motores') or []
         cola = (sala.get('cola') or {}).get('cola') or []
+        import datos_publicados
+        activos = [t for t in cola if t.get('estado') not in ('hecho', 'obsoleto')]
+        try:
+            datos_publicados.hidratar(re.findall(r'"de":\s*"([^"]+)"', ' '.join(
+                e if isinstance(e, str) else json.dumps(e) for e in (t.get('evidencia') for t in activos) if e)))
+        except (OSError, ValueError) as e:
+            raise sala.SalaError('no pude traer los datos publicados (%s)' % type(e).__name__) from e
         import sala_produccion
         from sala_vigencia import cola_sin_publicadas
         cola, publicadas = cola_sin_publicadas(cola, sala_produccion.cargar())
