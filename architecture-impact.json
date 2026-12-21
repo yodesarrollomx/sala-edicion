@@ -1,20 +1,16 @@
 {
   "model_revision": "2026-12-19.m18-v2.1",
-  "proposal_id": "CHG-SALA-GUIONES-CACHE-20261221",
-  "summary": "Cuatro guiones aprobados sin ciudad, con reemplazos exactos; el historial de versiones retiradas no se revisa como contenido vigente; la COLA no invalida el caché del día en Apps Script. Sin cambios de decisiones, permisos ni gasto.",
+  "proposal_id": "CHG-SALA-IMAGENES-MARCA-20261221",
+  "summary": "Marca «Yodesarrollo»: una nota que sólo pide escribirla junta conserva el texto y no espera al traductor de la foto. Sin gasto ni cambios de decisiones.",
   "components": [
     "SYS-SALA",
     "GAS-SALA",
-    "SHEET-SALA",
     "SVC-SALA-PRODUCTOR",
-    "SVC-SALA-EJECUTOR",
-    "EXT-GMAIL",
-    "EXT-ACTIONS"
+    "SVC-SALA-EJECUTOR"
   ],
   "tests": [
     "python3 nube/verificar.py",
-    "python3 -m unittest discover -s tests -p 'guiones_corregidos_test.py'",
-    "node --test tests/*.test.cjs"
+    "python3 -m unittest discover -s tests -p '*_test.py'"
   ],
-  "rollback": "Revertir el commit por PR; en Apps Script regresar a la versión 86."
+  "rollback": "Revertir el commit por PR."
 }

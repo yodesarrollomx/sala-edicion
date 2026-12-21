@@ -4,7 +4,7 @@ RAIZ = pathlib.Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(RAIZ / 'nube'))
 import datos_publicados as dp
 import sala_productor as productor
-from contenido_reglas import marca
+from contenido_reglas import marca, solo_marca
 
 PID = 'equipos-que-no-chocan-carrusel-nube-2026-12-16-34690f'
 
@@ -54,6 +54,11 @@ class Publicados(unittest.TestCase):
         self.assertEqual(marca('YO DESARROLLO'), 'YODESARROLLO')
         for igual in ('Yodesarrollo', 'yo desarrollo terrenos', 'Yo desarrollo'):
             self.assertEqual(marca(igual), igual)
+
+    def test_solo_marca_no_se_confunde_con_otra_correccion(self):
+        self.assertTrue(solo_marca('La marca va en una sola palabra: Yodesarrollo. Conserva la misma idea y el mismo texto'))
+        for otra in ('Más luz y el mismo texto', 'DICE YO DESARROLLO SEPARADO, cambia el texto', ''):
+            self.assertFalse(solo_marca(otra))
 
 
 if __name__ == '__main__':
