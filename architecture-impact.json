@@ -1,26 +1,20 @@
 {
   "model_revision": "2026-12-19.m18-v2.1",
-  "proposal_id": "CHG-SALA-IMAGENES-MARCA-20261221",
-  "summary": "Sala: las láminas retiradas del repo se piden a su versión fija de git; el motor de GitLab trae las tiras publicadas antes de planear y no encola sin ellas; la marca se escribe Yodesarrollo; Cómo va enseña el motivo real de cada falla. Sin cambios de permisos, decisiones, gasto ni horarios.",
+  "proposal_id": "CHG-SALA-GUIONES-CACHE-20261221",
+  "summary": "Cuatro guiones aprobados sin ciudad, con reemplazos exactos; el historial de versiones retiradas no se revisa como contenido vigente; la COLA no invalida el caché del día en Apps Script. Sin cambios de decisiones, permisos ni gasto.",
   "components": [
     "SYS-SALA",
     "GAS-SALA",
+    "SHEET-SALA",
     "SVC-SALA-PRODUCTOR",
     "SVC-SALA-EJECUTOR",
+    "EXT-GMAIL",
     "EXT-ACTIONS"
   ],
   "tests": [
     "python3 nube/verificar.py",
-    "python3 -m unittest discover -s tests -p 'publicar_git_test.py'",
-    "python3 -m unittest discover -s tests -p 'snapshots_online_test.py'",
-    "python3 -m unittest discover -s tests -p '*medios*_test.py'",
-    "python3 -m unittest discover -s tests -p 'sala_autopublicar_test.py'",
-    "node --test edge/tests/worker.test.cjs",
-    "node scripts/verificar-impacto.cjs --repo yodesarrollomx/sala-edicion",
-    "python3 -m unittest discover -s tests -p 'mesa_seleccion_test.py'",
-    "python3 -m unittest discover -s tests -p 'sala_publicaciones_test.py'",
-    "python3 -m unittest discover -s tests -p 'datos_publicados_test.py'",
-    "node --test tests/imagenes-archivadas.test.cjs"
+    "python3 -m unittest discover -s tests -p 'guiones_corregidos_test.py'",
+    "node --test tests/*.test.cjs"
   ],
-  "rollback": "Revertir el commit por PR sin alterar las decisiones, los recibos ni las fuentes."
+  "rollback": "Revertir el commit por PR; en Apps Script regresar a la versión 86."
 }

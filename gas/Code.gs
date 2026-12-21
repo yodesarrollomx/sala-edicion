@@ -977,7 +977,8 @@ function doPost(e) {
   var contenidoError = validarContenidoEntrada_(d);
   if (contenidoError) return json({ error: 'contenido inválido: requiere reescritura',
     codigo: 'contenido_vetado', detalle: contenidoError });
-  if (d && d.accion && d.accion !== 'entrada') { invalidarDia_(d.fecha || d.dia); _RECALENTAR = d.fecha || d.dia || hoy(); }   // lo que se escribe se ve en la siguiente lectura
+  // 21-dic-2026: la COLA no sale en el día; cada paso del motor borraba este caché y la Sala abría siempre en frío (8-13 s).
+  if (d && d.accion && d.accion !== 'entrada' && d.accion !== 'cola') { invalidarDia_(d.fecha || d.dia); _RECALENTAR = d.fecha || d.dia || hoy(); }   // lo que se escribe se ve en la siguiente lectura
   // «mándame mi entrada» NO pide clave: es justo para cuando ya no la tienes.
   // No revela nada: el correo va SOLO a la dirección de CONFIG.
   /* ENTRAR CON GOOGLE (3-sep): «estoy entrando por Google, quiero que así funcione».

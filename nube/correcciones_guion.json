@@ -1,0 +1,30 @@
+{
+  "doble-via-nube-2026-11-28-e9e464": [
+    [["laminas", 0, "ve"], "Una pareja mayor mirando un terreno baldío al atardecer en Hermosillo, con luz cálida.", "Una pareja mayor mirando un terreno baldío al atardecer, con luz cálida."],
+    [["laminas", 4, "ve"], "Una tablet mostrando una vista aérea de Hermosillo con puntos clave marcados.", "Una tablet mostrando una vista aérea de la zona con puntos clave marcados."],
+    [["guion", 0, "dice"], "¿Y si el verdadero valor de tu terreno en Hermosillo está por descubrirse?", "¿Y si ese terreno familiar guarda un potencial que aún no ves?"],
+    [["guion", 0, "ve"], "Una pareja mayor mirando un terreno baldío al atardecer en Hermosillo, con luz cálida.", "Una pareja mayor mirando un terreno baldío al atardecer, con luz cálida."],
+    [["guion", 4, "ve"], "Una tablet mostrando una vista aérea de Hermosillo con puntos clave marcados.", "Una tablet mostrando una vista aérea de la zona con puntos clave marcados."]
+  ],
+  "tu-terreno-tus-reglas-nube-2026-11-28-4f09c0": [
+    [["promesa"], "Entregar claridad técnica sobre tu terreno en Hermosillo para decidir con datos ciertos.", "Entregar claridad técnica sobre tu terreno para decidir con datos ciertos."],
+    [["laminas", 0, "ve"], "Una pareja mirando un plano impreso sobre el cofre de una camioneta, con el sol del atardecer en Hermosillo.", "Una pareja mirando un plano impreso sobre el cofre de una camioneta, con el sol del atardecer."],
+    [["laminas", 4, "ve"], "Un teléfono celular mostrando la ubicación satelital de Hermosillo con un marcador brillante.", "Un teléfono celular mostrando la ubicación satelital del terreno con un marcador brillante."],
+    [["guion", 0, "dice"], "¿Y si descubres todo lo que tu terreno en Hermosillo puede llegar a ser?", "¿Y si descubres todo lo que tu terreno puede llegar a ser?"],
+    [["guion", 0, "ve"], "Una pareja mirando un plano impreso sobre el cofre de una camioneta, con el sol del atardecer en Hermosillo.", "Una pareja mirando un plano impreso sobre el cofre de una camioneta, con el sol del atardecer."],
+    [["guion", 4, "ve"], "Un teléfono celular mostrando la ubicación satelital de Hermosillo con un marcador brillante.", "Un teléfono celular mostrando la ubicación satelital del terreno con un marcador brillante."]
+  ],
+  "dato-servilleta-3-nube-2026-10-17-5debd0": [
+    [["promesa"], "Convertir una charla de sobremesa en un proyecto claro y medible para tu terreno en Hermosillo.", "Convertir una charla de sobremesa en un proyecto claro y medible para tu terreno."],
+    [["laminas", 0, "ve"], "Dos personas sentadas en una mesa de la tarde en Hermosillo, con una servilleta rayada entre tazas de café.", "Dos personas sentadas a la mesa por la tarde, con una servilleta rayada entre tazas de café."],
+    [["laminas", 0, "candidatas", 0, "texto"], "Mantiene el texto original de la lámina uno y detalla una composición cercana y cálida en Hermosillo.", "Mantiene el texto original de la lámina uno y detalla una composición cercana y cálida."],
+    [["laminas", 4, "ve"], "La persona sonriendo al revisar su proyecto en la pantalla, con la ciudad de Hermosillo de fondo al atardecer.", "La persona sonriendo al revisar su proyecto en la pantalla, con la ciudad de fondo al atardecer."],
+    [["guion", 0, "ve"], "Dos personas sentadas en una mesa de la tarde en Hermosillo, con una servilleta rayada entre tazas de café.", "Dos personas sentadas a la mesa por la tarde, con una servilleta rayada entre tazas de café."],
+    [["guion", 4, "ve"], "La persona sonriendo al revisar su proyecto en la pantalla, con la ciudad de Hermosillo de fondo al atardecer.", "La persona sonriendo al revisar su proyecto en la pantalla, con la ciudad de fondo al atardecer."]
+  ],
+  "dato-tres-opiniones-nube-2026-10-12-87ec1e": [
+    [["promesa"], "Mostrar cómo la norma supera a las opiniones de familiares y vecinos al evaluar un terreno en Hermosillo.", "Mostrar cómo la norma supera a las opiniones de familiares y vecinos al evaluar un terreno."],
+    [["laminas", 0, "ve"], "Una persona pensativa en un patio soleado de Hermosillo, sosteniendo planos enrollados.", "Una persona pensativa en un patio soleado, sosteniendo planos enrollados."],
+    [["guion", 0, "ve"], "Una persona pensativa en un patio soleado de Hermosillo, sosteniendo planos enrollados.", "Una persona pensativa en un patio soleado, sosteniendo planos enrollados."]
+  ]
+}

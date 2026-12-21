@@ -634,6 +634,9 @@ def main():
     recuperadas = 0
     if not args.sin_sheet:
         recuperadas = hidratar_tiras_activas(contexto_produccion())
+        import guiones_corregidos
+        for pid, n in guiones_corregidos.aplicar(TIRAS).items():
+            sala.avisar('guion corregido: %s · %d texto(s), sin tocar imágenes ni aprobaciones' % (pid, n))
     piezas = tiras_por_pieza()
     piezas_antes = piezas
     if not args.sin_sheet:
