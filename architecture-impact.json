@@ -1,15 +1,13 @@
 {
-  "model_revision": "2026-12-16.sala-auto.1",
+  "model_revision": "2026-12-19.m18-v2.1",
   "proposal_id": "CHG-SALA-IMAGENES-MARCA-20261221",
   "summary": "Sala: las láminas retiradas del repo se piden a su versión fija de git; el motor de GitLab trae las tiras publicadas antes de planear y no encola sin ellas; la marca se escribe Yodesarrollo; Cómo va enseña el motivo real de cada falla. Sin cambios de permisos, decisiones, gasto ni horarios.",
   "components": [
     "SYS-SALA",
     "GAS-SALA",
-    "SHEET-SALA",
     "SVC-SALA-PRODUCTOR",
     "SVC-SALA-EJECUTOR",
-    "EXT-ACTIONS",
-    "EXT-DRIVE"
+    "EXT-ACTIONS"
   ],
   "tests": [
     "python3 nube/verificar.py",
